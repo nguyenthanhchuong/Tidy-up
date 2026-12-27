@@ -1,0 +1,16 @@
+{
+  "name": "Tidy Up! Dọn nhà học tiếng Anh",
+  "short_name": "Tidy Up!",
+  "description": "Game dọn nhà để học 1.000 từ tiếng Anh thông dụng",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffc93c",
+  "theme_color": "#ffc93c",
+  "lang": "vi",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
