@@ -490,7 +490,7 @@ function dieuHuong() {
     batDauBai("Ôn tập", ds, false, "");
   } else if (v === "room") b ? choiPhong(a, b) : trangPhong(a);
   else if (v === "words") trangTu();
-  else if (v === "settings") trangCaiDat();
+  else if (v === "setup") trangCaiDat();
   else trangNha();
   scrollTo(0, 0);
 }
