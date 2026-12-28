@@ -1,11 +1,11 @@
 // ƯU TIÊN MẠNG, cache chỉ dùng khi mất mạng: máy luôn nhận bản sửa mới nhất.
 // Đổi CSS/JS thì tăng ?v= ở index.html, ở đây, và CACHE_VERSION.
 const TIEN_TO = "tidy-up-";
-const CACHE_VERSION = TIEN_TO + "v1";
+const CACHE_VERSION = TIEN_TO + "v2";
 const SHELL = [
-  "./", "./index.html", "./style.css?v=1",
-  "./words-home.js?v=1", "./words-office.js?v=1", "./words-client.js?v=1",
-  "./logic.js?v=1", "./scenes.js?v=1", "./app.js?v=1",
+  "./", "./index.html", "./style.css?v=2",
+  "./words-home.js?v=1", "./words-office.js?v=1", "./words-client.js?v=1", "./words-extra.js?v=1",
+  "./logic.js?v=2", "./scenes.js?v=1", "./app.js?v=2",
   "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png"
 ];
 const FONT = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;

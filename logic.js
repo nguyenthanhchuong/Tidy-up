@@ -23,6 +23,77 @@
     return { topics, words };
   }
 
+  // ===== Tra từ khi chạm vào câu =====
+  const co = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const boDau = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+
+  // Gộp bộ 1.000 từ với từ điển phụ. them: các từ riêng của phòng [{w, ipa, vi}].
+  function docPhu(raw, words, them) {
+    const phu = {}, goc = {};
+    raw.split("\n").forEach(line => {
+      const [w, ipa, vi] = line.trim().split("|");
+      if (!w) return;
+      if (ipa[0] === "=") goc[w] = ipa.slice(1); else phu[w] = { w, ipa, vi, phu: true };
+    });
+    (them || []).forEach(o => { if (!co(words, o.w) && !co(phu, o.w)) phu[o.w] = { w: o.w, ipa: o.ipa, vi: o.vi, phu: true }; });
+    const cum = Object.keys(words).concat(Object.keys(phu)).filter(w => /[ -]/.test(w)).map(w => ({ w, t: w.split(/[ -]/) }));
+    return { words, phu, goc, cum };
+  }
+  // Chữ đang ở dạng biến đổi thì trả về từ gốc; không có trong từ điển thì trả null.
+  function timGoc(x, td) {
+    const biet = k => co(td.words, k) || co(td.phu, k);
+    x = x.toLowerCase().replace(/’/g, "'");
+    if (biet(x)) return x;
+    if (co(td.goc, x)) return td.goc[x];
+    x = x.replace(/'s$/, "");
+    if (biet(x)) return x;
+    const thu = [], m = /^(.+?)(ing|ed|er|est)$/.exec(x), i = /^(.+)i(es|ed|er|est)$/.exec(x);
+    if (i) thu.push(i[1] + "y");
+    if (m) {
+      thu.push(m[1] + "e", m[1]);
+      if (/([b-df-hj-np-tv-z])\1$/.test(m[1])) thu.push(m[1].slice(0, -1));   // running, stopped
+    }
+    if (/s$/.test(x)) thu.push(x.slice(0, -1));
+    if (/es$/.test(x)) thu.push(x.slice(0, -2));
+    return thu.find(biet) || null;
+  }
+  // Cắt câu thành mảnh; mảnh là từ thì có số thứ tự n.
+  function tachCau(cau) {
+    let n = 0;
+    return cau.split(/([A-Za-z]+(?:['’][A-Za-z]+)*)/).map((t, i) => (i % 2 ? { t, n: n++ } : { t })).filter(x => x.t);
+  }
+  // Tra từ thứ n của câu. Từ nằm trong một cụm có sẵn thì trả thêm cụm dài nhất.
+  function traTu(cau, n, td) {
+    const ds = tachCau(cau).filter(x => x.n !== undefined).map(x => x.t.toLowerCase()), g = ds.map(x => timGoc(x, td));
+    let cum = null;
+    td.cum.forEach(c => {
+      if (cum && c.t.length <= cum.t.length) return;
+      for (let d = Math.max(0, n - c.t.length + 1); d <= n && d + c.t.length <= ds.length; d++)
+        if (c.t.every((x, k) => x === ds[d + k] || x === g[d + k])) { cum = c; return; }
+    });
+    const k = g[n], chinh = k && co(td.words, k) ? td.words[k] : null, phu = k && co(td.phu, k) ? td.phu[k] : null;
+    return { chu: ds[n], goc: k, tu: chinh || phu, khac: chinh && phu ? phu.vi : "", cum: cum ? td.words[cum.w] || td.phu[cum.w] : null };
+  }
+  // Tìm trong từ điển, kết quả sát nhất đứng trước. Gõ có dấu thì chỉ khớp đúng dấu.
+  function timTu(chuoi, tatCa, td) {
+    const s = chuoi.trim().toLowerCase().replace(/\s+/g, " "), q = boDau(s);
+    if (!q) return tatCa.slice();
+    const goc = timGoc(q, td), tron1 = (v, x) => (" " + v.replace(/[^\p{L}\d]+/gu, " ") + " ").includes(" " + x + " ");
+    const hang = o => {
+      const w = o.w.toLowerCase(), vi = o.vi.toLowerCase(), v0 = boDau(vi);
+      if (w === s) return 0;
+      if (w === goc && s === q) return 1;
+      if (tron1(vi, s)) return 2;
+      if (w.startsWith(s)) return 3;
+      if (s === q && tron1(v0, q)) return 4;
+      if (w.includes(s)) return 5;
+      return vi.includes(s) || (s === q && v0.includes(q)) ? 6 : 9;
+    };
+    const rieng = Object.values(td.phu).filter(o => !co(td.words, o.w));
+    return tatCa.concat(rieng).map((o, i) => ({ o, h: hang(o), i })).filter(x => x.h < 9)
+      .sort((a, b) => a.h - b.h || (a.h === 3 ? a.o.w.length - b.o.w.length : 0) || a.i - b.i).map(x => x.o);
+  }
+
   // Vị trí của từ trong câu ví dụ. Ranh giới từ để "pen" không khớp trong "open".
   function timTrongCau(w, cau) {
     const thoat = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -92,6 +163,13 @@
     return { loai: "on", tu: cu.slice(0, 8) };
   }
 
+  // Từ khó người chơi tự đánh dấu: { từ: lần luyện gần nhất, 0 là chưa luyện }.
+  // Lâu chưa luyện nhất đi trước, để danh sách dài vẫn xoay đủ vòng.
+  function chonKho(kho, w, n) {
+    const b = k => (w[k] || {}).b || 0;
+    return Object.keys(kho).sort((x, y) => kho[x] - kho[y] || b(x) - b(y)).slice(0, n);
+  }
+
   const ghepDuoc = o => /^[a-z]{3,11}$/i.test(o.w);
   const soTu = o => o.ex.split(" ").length;
   const xepDuoc = o => soTu(o) >= 4 && soTu(o) <= 9;
@@ -99,7 +177,8 @@
   // Danh sách bước: { k: kiểu, w: từ } hoặc { k: "sort", ws: [...] }
   function taoBuoc(tu, laMoi, rnd) {
     const buoc = [];
-    if (laMoi) tu.forEach(o => buoc.push({ k: "intro", w: o.w }));
+    // laMoi: true là giới thiệu hết, hoặc một hàm chọn từ nào cần giới thiệu.
+    if (laMoi) tu.filter(typeof laMoi === "function" ? laMoi : () => true).forEach(o => buoc.push({ k: "intro", w: o.w }));
     for (let i = 0; i < tu.length; i += 5) {
       const nhom = tu.slice(i, i + 5);
       if (nhom.length > 1) buoc.push({ k: "sort", ws: nhom.map(o => o.w) });
@@ -140,7 +219,7 @@
   }
 
   // ===== Dữ liệu người chơi =====
-  function nguoiMoi(ten) { return { ten, w: {}, sao: 0, days: {}, room: {} }; }
+  function nguoiMoi(ten) { return { ten, w: {}, sao: 0, days: {}, room: {}, kho: {} }; }
   function khoiTao() { return { v: 1, who: 0, giong: "", an: false, p: [nguoiMoi("Anh"), nguoiMoi("Vợ")] }; }
   // Nhận dữ liệu từ máy hoặc từ mã sao lưu. Hỏng thì trả null, không đoán.
   function docDuLieu(text, words) {
@@ -156,10 +235,11 @@
       const n = nguoiMoi(p && typeof p.ten === "string" && p.ten.trim() ? p.ten.trim().slice(0, 20) : kq.p[i].ten);
       if (!p) return n;
       Object.keys(p.w || {}).forEach(k => {
-        if (words && !words[k]) return;
+        if (words && !co(words, k)) return;
         const b = Math.max(0, Math.min(6, so(p.w[k].b)));
         if (b) n.w[k] = { b, d: so(p.w[k].d), x: so(p.w[k].x) };
       });
+      Object.keys(p.kho || {}).forEach(k => { if (!words || co(words, k)) n.kho[k] = so(p.kho[k]); });
       n.sao = so(p.sao);
       Object.keys(p.days || {}).forEach(k => { if (/^\d+$/.test(k)) n.days[k] = so(p.days[k]); });
       Object.keys(p.room || {}).forEach(k => { if (/^[a-z]+-[123]$/.test(k)) n.room[k] = Math.min(3, so(p.room[k])); });
@@ -168,7 +248,7 @@
     return kq;
   }
 
-  root.Logic = { docBoTu, timTrongCau, khoetCau, tron, nhieu, ngaySo, cham, denHan, chonBai, taoBuoc, saoBai,
+  root.Logic = { boDau, docPhu, timGoc, tachCau, traTu, timTu, chonKho, docBoTu, timTrongCau, khoetCau, tron, nhieu, ngaySo, cham, denHan, chonBai, taoBuoc, saoBai,
     doGon, thongKe, chuoiNgay, vietHoa, cauLenh, taoLuot, khoiTao, docDuLieu, ghepDuoc, xepDuoc,
     NGHI, HOP_THUOC, MOI_BAI, ON_TOI_DA };
 })(typeof self !== "undefined" ? self : this);

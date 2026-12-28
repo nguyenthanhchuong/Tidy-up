@@ -11,20 +11,22 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="main"></main>
 <nav id="nav" aria-label="Điều hướng">
 <a href="#" data-v="">Nhà</a><a href="#room" data-v="room">Dọn phòng</a><a href="#words" data-v="words">Từ điển</a><a href="#setup" data-v="setup">Cài đặt</a>
 </nav>
+<section id="tra" role="dialog" aria-label="Nghĩa của từ" hidden></section>
 <div id="toast" role="status" hidden></div>
 <script src="words-home.js?v=1"></script>
 <script src="words-office.js?v=1"></script>
 <script src="words-client.js?v=1"></script>
-<script src="logic.js?v=1"></script>
+<script src="words-extra.js?v=1"></script>
+<script src="logic.js?v=2"></script>
 <script src="scenes.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 <script>
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>

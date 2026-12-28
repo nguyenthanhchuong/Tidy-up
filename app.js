@@ -1,10 +1,12 @@
 (function () {
 "use strict";
-const APP_VERSION = "1";
+const APP_VERSION = "2";
 const KHOA = "tidy_v1";   // mọi app cùng tài khoản GitHub dùng chung localStorage, nên phải có tiền tố riêng
 const $ = s => document.querySelector(s);
 const { topics: CHU_DE, words: TU } = Logic.docBoTu(self.TU_RAW);
 const TAT_CA = Object.values(TU);
+const TD = Logic.docPhu(self.TU_PHU, TU, Object.keys(Scenes.PHU).map(w => ({ w, ipa: Scenes.PHU[w][0], vi: Scenes.PHU[w][1] }))
+  .concat(Object.values(Scenes.DO).filter(o => o.ipa)));
 const NHOM = [["home", "Đời sống"], ["office", "Công sở"], ["client", "Khách hàng"]];
 const LOAI = { n: "danh từ", v: "động từ", adj: "tính từ", adv: "trạng từ", phr: "cụm từ" };
 const main = $("#main");
@@ -19,7 +21,7 @@ function luu() {
 const P = () => S.p[S.who];
 const nay = () => Logic.ngaySo(new Date());
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const boDau = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+
 const sao = n => `<span class="sao" role="img" aria-label="${n} trên 3 sao">${"★".repeat(n)}<i>${"★".repeat(3 - n)}</i></span>`;
 
 let baoHen;
@@ -51,13 +53,68 @@ function doc(t, cham) {
   speechSynthesis.speak(u);
 }
 
+// ===== Chạm từ để xem nghĩa =====
+// Các mảnh của một câu; dem giữ số thứ tự từ khi câu được ghép từ nhiều đoạn.
+function manh(doan, dem, cls) {
+  return Logic.tachCau(doan).map(x => x.n === undefined ? esc(x.t)
+    : `<span class="chu${cls ? " " + cls : ""}" role="button" tabindex="0" data-tra="${dem.n++}">${esc(x.t)}</span>`).join("");
+}
+function cauCham(o) {
+  const v = Logic.timTrongCau(o.w, o.ex), d = { n: 0 }, c = v.dau + v.dai;
+  return `<span data-cau="${esc(o.ex)}">${manh(o.ex.slice(0, v.dau), d)}${manh(o.ex.slice(v.dau, c), d, "v")}${manh(o.ex.slice(c), d)}</span>`;
+}
+const nutKho = w => { const c = P().kho[w] !== undefined; return `<button class="kho" data-kho="${esc(w)}" aria-pressed="${c}" aria-label="Từ khó: ${esc(w)}">${c ? "★" : "☆"}</button>`; };
+function mucTra(o, chu, khac) {
+  return `<div class="muc"><button class="loa" data-say="${esc(chu || o.w)}" aria-label="Nghe ${esc(chu || o.w)}"></button><div><p class="tu-w"><b>${esc(o.w)}</b> <span class="ipa">/${o.ipa}/</span></p>
+    <p class="nghia">${esc(o.vi)}</p>${khac ? `<p>Nghĩa khác: ${esc(khac)}</p>` : ""}${chu && chu !== o.w ? `<p class="mo">“${esc(chu)}” là một dạng của “${esc(o.w)}”.</p>` : ""}</div>${o.phu ? "<span></span>" : nutKho(o.w)}</div>`;
+}
+const khungTra = $("#tra");
+let dangTra = null;
+function dongTra() {
+  khungTra.hidden = true;
+  if (dangTra) dangTra.classList.remove("dang");
+  dangTra = null;
+}
+function moTra(html, el) {
+  dongTra();
+  if (L && L.khoa) clearTimeout(hen);   // đang đọc nghĩa thì đừng tự sang câu sau
+  khungTra.innerHTML = html + '<button class="alt dong" data-a="dong-tra">Đóng</button>';
+  khungTra.hidden = false; khungTra.classList.remove("tren");
+  // Khung che mất từ vừa chạm thì chuyển lên đầu màn hình.
+  if (el.getBoundingClientRect().bottom > khungTra.getBoundingClientRect().top - 8) khungTra.classList.add("tren");
+  dangTra = el; el.classList.add("dang");
+}
+function chamTu(el) {
+  if (el === dangTra) return dongTra();
+  const r = Logic.traTu(el.closest("[data-cau]").dataset.cau, +el.dataset.tra, TD);
+  doc(r.cum ? r.cum.w : r.chu);
+  moTra((r.cum ? mucTra(r.cum) : "") + (r.tu ? mucTra(r.tu, r.chu, r.khac) : r.cum ? "" : `<p>Chưa có nghĩa của “${esc(r.chu)}”.</p>`), el);
+}
+document.addEventListener("pointerdown", e => { if (!khungTra.hidden && !e.target.closest("#tra, [data-tra]")) dongTra(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") dongTra();
+  else if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.tra) { e.preventDefault(); chamTu(e.target); }
+});
+function doiKho(w) {
+  const k = P().kho, them = k[w] === undefined;
+  if (them) k[w] = 0; else delete k[w];
+  luu();
+  document.querySelectorAll("[data-kho]").forEach(b => { if (b.dataset.kho === w) { b.setAttribute("aria-pressed", them); b.textContent = them ? "★" : "☆"; } });
+  if (khungTra.hidden) bao(them ? `Đã thêm “${w}” vào từ khó của ${P().ten}.` : `Đã bỏ “${w}” khỏi từ khó.`);
+}
+
 // ===== Thành phần dùng chung =====
+function dongPhu(o) {
+  return `<li class="tu"><button class="loa" data-say="${esc(o.w)}" aria-label="Nghe ${esc(o.w)}"></button>
+    <div><p class="tu-w"><b>${esc(o.w)}</b> <span class="ipa">/${o.ipa}/</span></p><p>${esc(o.vi)} <span class="mo">(từ cơ bản)</span></p></div></li>`;
+}
 function dongTu(o) {
+  if (o.phu) return dongPhu(o);
   const b = (P().w[o.w] || {}).b || 0;
   return `<li class="tu"><button class="loa" data-say="${esc(o.w)}" aria-label="Nghe ${esc(o.w)}"></button>
     <div><p class="tu-w"><b>${esc(o.w)}</b> <span class="ipa">/${o.ipa}/</span> <span class="moc" title="Mức nhớ">${b ? "●".repeat(Math.min(b, 4)) + "○".repeat(Math.max(0, 4 - b)) : ""}</span></p>
     <p>${esc(o.vi)} <span class="mo">(${LOAI[o.pos]})</span></p>
-    <button class="cau" data-say="${esc(o.ex)}">${esc(o.ex)}</button><p class="mo">${esc(o.exVi)}</p></div></li>`;
+    <p class="cau">${cauCham(o)} <button class="nghe-cau" data-say="${esc(o.ex)}" aria-label="Nghe cả câu"></button></p><p class="mo">${esc(o.exVi)}</p></div>${nutKho(o.w)}</li>`;
 }
 function phongSvg(p, choi) {
   return `<svg class="scene" ${choi ? 'id="scene" role="group"' : 'aria-hidden="true"'} viewBox="0 0 400 470" ${choi ? `aria-label="${p.vi} đang bừa bộn"` : ""}>${p.bg}`
@@ -71,13 +128,17 @@ let nhomMo = "home";
 function trangNha() {
   const p = P(), n = nay(), han = Logic.denHan(p.w, n), tk = Logic.thongKe(p.w), chuoi = Logic.chuoiNgay(p.days, n);
   const dangHoc = CHU_DE.find(t => t.words.some(o => p.w[o.w]) && t.words.some(o => !p.w[o.w])) || CHU_DE.find(t => t.words.some(o => !p.w[o.w]));
+  const kho = Object.keys(p.kho).length;
+  tim = "";
   main.innerHTML = `
   <header class="dau"><h1>Tidy Up!</h1><div class="row" role="group" aria-label="Người chơi">${S.p.map((x, i) =>
     `<button data-who="${i}" aria-pressed="${i === S.who}">${esc(x.ten)} <span aria-label="sao">★</span> ${x.sao}</button>`).join("")}</div></header>
+  <div class="tra-nhanh"><input id="tim" type="search" placeholder="Tra từ: tiếng Anh hoặc tiếng Việt" aria-label="Tra từ" autocomplete="off" autocapitalize="off"><div id="kq"></div></div>
   <section class="hom">
     <div class="hom-so"><p><b>${tk.daHoc}</b> trên ${TAT_CA.length} từ đã học</p><p><b>${tk.daThuoc}</b> từ đã thuộc</p><p><b>${chuoi}</b> ngày liên tiếp</p></div>
     <div class="row">${han.length ? `<a class="btn go" href="#review">Ôn ${Math.min(han.length, Logic.ON_TOI_DA)} từ đến hạn</a>` : ""}
-    ${dangHoc ? `<a class="btn ${han.length ? "alt" : "go"}" href="#learn/${dangHoc.id}">Học tiếp: ${dangHoc.vi}</a>` : ""}</div>
+    ${dangHoc ? `<a class="btn ${han.length ? "alt" : "go"}" href="#learn/${dangHoc.id}">Học tiếp: ${dangHoc.vi}</a>` : ""}
+    ${kho ? `<a class="btn alt" href="#hard">Từ khó (${kho})</a>` : ""}</div>
     ${han.length > Logic.ON_TOI_DA ? `<p class="mo">Còn ${han.length} từ cần ôn, mỗi lượt ${Logic.ON_TOI_DA} từ.</p>` : ""}
   </section>
   <h2>Dọn phòng theo lệnh</h2>
@@ -103,11 +164,11 @@ function trangChuDe(id) {
 
 // ===== Bài học =====
 let L = null, hen = null;
-function batDauBai(ten, tu, laMoi, ve) {
-  L = { ten, tu, ve, buoc: Logic.taoBuoc(tu, laMoi), i: 0, sai: new Set(), soSai: 0, khoa: false, tam: null, thoat: false };
+function batDauBai(ten, tu, laMoi, ve, kho) {
+  L = { ten, tu, ve, kho, buoc: Logic.taoBuoc(tu, laMoi), i: 0, sai: new Set(), soSai: 0, khoa: false, tam: null, thoat: false };
   veBuoc();
 }
-function tiep() { clearTimeout(hen); if (!L) return; L.i++; L.khoa = false; L.tam = null; L.i < L.buoc.length ? veBuoc() : xongBai(); }
+function tiep() { clearTimeout(hen); dongTra(); if (!L) return; L.i++; L.khoa = false; L.tam = null; L.i < L.buoc.length ? veBuoc() : xongBai(); }
 function phanHoi(dung, html) {
   L.khoa = true;
   const o = $("#ph");
@@ -124,15 +185,20 @@ function ketQua(w, dung) {
     if ((b.lan || 0) < 2) L.buoc.push(Object.assign({}, b, { lan: (b.lan || 0) + 1 }));
   }
   doc(b.k === "order" ? o.ex : o.w);
-  phanHoi(dung, `<b>${dung ? "Đúng rồi!" : b.k === "order" ? "Câu đúng: " + esc(o.ex) : "Đáp án: " + esc(o.w)}</b> ${b.k === "order" && !dung ? "" : `<span class="ipa">/${o.ipa}/</span> ${esc(o.vi)}`}`);
+  // Đã trả lời thì hết sợ lộ đáp án: câu trên màn hình chạm vào tra được.
+  if (b.k === "fill") {
+    $(".cau-to").innerHTML = cauCham(o);
+    if (S.an) $(".cau-to").insertAdjacentHTML("afterend", `<p class="mo">${esc(o.exVi)}</p>`);
+  }
+  phanHoi(dung, `<b>${dung ? "Đúng rồi!" : b.k === "order" ? "Câu đúng:" : "Đáp án: " + esc(o.w)}</b> ${b.k === "order" ? cauCham(o) : `<span class="ipa">/${o.ipa}/</span> ${esc(o.vi)}`}${dung || !/listen|fill/.test(b.k) ? "" : '<br><span class="mo">Chạm vào đáp án khác để xem nghĩa.</span>'}`);
 }
 function veBuoc() {
   const b = L.buoc[L.i], o = b.w ? TU[b.w] : null;
   let than = "";
   const loa = '<button class="alt" data-a="nghe">Nghe</button><button class="alt" data-a="cham">Nghe chậm</button>';
   if (b.k === "intro") {
-    than = `<p class="step">Từ mới (${LOAI[o.pos]})</p><p class="say">${esc(o.w)}</p><p class="ipa to">/${o.ipa}/</p><p class="nghia">${esc(o.vi)}</p>
-      <p class="vidu">${Logic.khoetCau(o).map(esc).join(`<b class="v">${esc(o.ex.substr(Logic.timTrongCau(o.w, o.ex).dau, o.w.length))}</b>`)}</p><p class="mo">${esc(o.exVi)}</p>
+    than = `<div class="tu-moi"><p class="step">Từ mới (${LOAI[o.pos]})</p>${nutKho(o.w)}</div><p class="say">${esc(o.w)}</p><p class="ipa to">/${o.ipa}/</p><p class="nghia">${esc(o.vi)}</p>
+      <p class="vidu">${cauCham(o)}</p><p class="mo">${esc(o.exVi)}</p>
       <div class="row">${loa}<button class="alt" data-say="${esc(o.ex)}">Nghe câu</button></div><button class="btn go rong" data-a="tiep">Tiếp</button>`;
     hen = setTimeout(() => doc(o.w), 250);
   } else if (b.k === "sort") {
@@ -195,14 +261,15 @@ function xongBai() {
   const p = P(), n = nay(), s = Logic.saoBai(L.soSai), tu = L.tu;
   tu.forEach(o => { p.w[o.w] = Logic.cham(p.w[o.w], !L.sai.has(o.w), n); });
   p.sao += s; p.days[n] = (p.days[n] || 0) + tu.length;
+  if (L.kho) tu.forEach(o => { if (p.kho[o.w] !== undefined) p.kho[o.w] = Date.now(); });
   luu();
-  const ve = L.ve, ten = L.ten, sai = tu.filter(o => L.sai.has(o.w)), han = Logic.denHan(p.w, n).length;
+  const kho = L.kho, ve = L.ve, ten = L.ten, sai = tu.filter(o => L.sai.has(o.w)), han = Logic.denHan(p.w, n).length;
   L = null;
   doc("Well done!");
   main.innerHTML = `<div class="bai"><section class="panel ket"><p class="step">${esc(ten)}</p><p class="say">${sai.length ? "Nice work!" : "All tidy!"}</p><p class="to-sao">${sao(s)}</p>
     <p>${sai.length ? `Đúng ${tu.length - sai.length} trên ${tu.length} từ. Các từ sai sẽ quay lại vào ngày mai:` : `Đúng cả ${tu.length} từ ngay lần đầu.`}</p>
     ${sai.length ? `<ul class="ds">${sai.map(dongTu).join("")}</ul>` : ""}
-    <div class="row">${ve ? `<a class="btn go" href="#learn/${ve}" data-a="lai">Học tiếp</a>` : han ? '<a class="btn go" href="#review" data-a="lai">Ôn tiếp</a>' : ""}<a class="btn alt" href="#">Về nhà</a></div></section></div>`;
+    <div class="row">${kho ? '<a class="btn go" href="#hard">Danh sách từ khó</a>' : ve ? `<a class="btn go" href="#learn/${ve}" data-a="lai">Học tiếp</a>` : han ? '<a class="btn go" href="#review" data-a="lai">Ôn tiếp</a>' : ""}<a class="btn alt" href="#">Về nhà</a></div></section></div>`;
   scrollTo(0, 0);
 }
 
@@ -306,13 +373,14 @@ function veLenh() {
     return;
   }
   const an = R.cap === "2" && !R.hien;
+  const dem = { n: 0 };
   const cau = R.nhom[R.i].map((v, n) => {
     const t = mon(v.id), z = R.p.zones[v.z], d = n ? "then " + z.v : Logic.vietHoa(z.v);
-    return `<span class="${n < R.j ? "xong" : ""}"><span class="v">${d}</span> the ${t.w} <span class="p">${z.p}</span> the ${z.n}${n < R.nhom[R.i].length - 1 ? "," : "."}</span>`;
+    return `<span class="${n < R.j ? "xong" : ""}">${manh(d, dem, "v")} ${manh("the " + t.w, dem)} ${manh(z.p, dem, "p")} ${manh("the " + z.n, dem)}${n < R.nhom[R.i].length - 1 ? "," : "."}</span>`;
   }).join(" ");
-  h.innerHTML = `<p class="step">Lệnh ${R.i + 1} trên ${R.nhom.length}</p><p class="say ${R.cap === "3" ? "nho" : ""}">${an ? "Nghe rồi làm theo" : cau}</p>
+  h.innerHTML = `<p class="step">Lệnh ${R.i + 1} trên ${R.nhom.length}</p><p class="say ${R.cap === "3" ? "nho" : ""}">${an ? "Nghe rồi làm theo" : `<span data-cau="${esc(cauNhom())}">${cau}</span>`}</p>
     <div class="row"><button class="go" data-a="nghe">Nghe</button><button class="alt" data-a="cham">Nghe chậm</button>${an ? '<button class="alt" data-a="hien">Hiện chữ</button>' : `<button class="alt" data-a="nghia" aria-pressed="${R.nghia}">Nghĩa và phiên âm</button>`}</div>
-    ${R.nghia && !an ? giaiNghia() : ""}<p class="note ${R.kieu}">${R.loi || "Kéo món đồ tới đúng chỗ trong phòng."}</p>`;
+    ${R.nghia && !an ? giaiNghia() : ""}<p class="note ${R.kieu}">${R.loi || "Kéo món đồ tới đúng chỗ trong phòng." + (an ? "" : " Chạm vào từ trong câu để xem nghĩa.")}</p>`;
 }
 function loi(t) { R.sai++; R.loi = t; R.kieu = "no"; const m = mon(viec().id); R.yeu.add(m.w); }
 function dat(id, z) {
@@ -377,18 +445,33 @@ function ganKeo() {
 // ===== Từ điển =====
 let tim = "", soDong = 40;
 function trangTu() {
-  main.innerHTML = `<h1>Từ điển</h1><p class="phu">${TAT_CA.length} từ. Gõ tiếng Anh hoặc tiếng Việt, không dấu cũng được.</p>
+  main.innerHTML = `<div class="dau"><h1>Từ điển</h1><a class="btn" href="#hard">Từ khó (${Object.keys(P().kho).length})</a></div>
+  <p class="phu">Gõ tiếng Anh hoặc tiếng Việt, không dấu cũng được. Chạm vào từ trong câu để xem nghĩa.</p>
   <input id="tim" type="search" placeholder="Tìm từ" aria-label="Tìm từ" autocomplete="off" autocapitalize="off" value="${esc(tim)}"><div id="kq"></div>`;
   veTim();
-  $("#tim").addEventListener("input", e => { tim = e.target.value; soDong = 40; veTim(); });
+}
+main.addEventListener("input", e => {
+  if (e.target.id !== "tim") return;
+  tim = e.target.value; soDong = 40;
+  $(".tra-nhanh") ? veTimNhanh() : veTim();
+});
+const khongCo = () => `<p class="note">Không có từ nào khớp với “${esc(tim)}”.</p>`;
+function veTimNhanh() {
+  const ds = tim.trim() ? Logic.timTu(tim, TAT_CA, TD) : [];
+  $("#kq").innerHTML = ds.length ? `<ul class="ds">${ds.slice(0, 4).map(dongTu).join("")}</ul>${ds.length > 4 ? `<a class="ve" href="#words">Xem tất cả ${ds.length} kết quả</a>` : ""}` : tim.trim() ? khongCo() : "";
+}
+// ===== Từ khó =====
+function trangKho() {
+  const p = P(), ds = Object.keys(p.kho), n = Math.min(ds.length, Logic.ON_TOI_DA);
+  main.innerHTML = `<p><a class="ve" href="#">Về nhà</a></p><h1>Từ khó của ${esc(p.ten)}</h1>` + (ds.length
+    ? `<p class="phu">${ds.length} từ. Chạm ★ để bỏ khỏi danh sách.</p><div class="row"><a class="btn go" href="#hard/play">Luyện ${n} từ</a></div>
+      ${ds.length > n ? `<p class="mo">Mỗi lượt ${n} từ, từ lâu chưa luyện đi trước.</p>` : ""}<ul class="ds">${ds.reverse().map(w => dongTu(TU[w])).join("")}</ul>`
+    : '<p class="note">Chưa có từ nào. Thấy từ khó nhớ thì chạm ☆ cạnh từ đó, trong bài học hoặc trong Từ điển, để gom về đây luyện riêng.</p><p><a class="btn go" href="#words">Mở Từ điển</a></p>');
 }
 function veTim() {
-  const q = boDau(tim.trim());
-  let ds = TAT_CA;
-  if (q) ds = TAT_CA.filter(o => o.w.toLowerCase().includes(q) || boDau(o.vi).includes(q))
-    .sort((a, b) => b.w.toLowerCase().startsWith(q) - a.w.toLowerCase().startsWith(q));
+  const ds = Logic.timTu(tim, TAT_CA, TD);
   $("#kq").innerHTML = ds.length ? `<p class="mo">${ds.length} từ</p><ul class="ds">${ds.slice(0, soDong).map(dongTu).join("")}</ul>${ds.length > soDong ? '<button class="alt rong" data-a="them">Xem thêm</button>' : ""}`
-    : `<p class="note">Không có từ nào khớp với “${esc(tim)}”.</p>`;
+    : khongCo();
 }
 
 // ===== Cài đặt =====
@@ -404,7 +487,7 @@ function trangCaiDat() {
   <h2>Chuyển sang máy khác</h2><p>Tiến độ chỉ nằm trên máy này. Muốn chuyển máy thì chép mã bên dưới, dán vào ô này ở máy mới rồi bấm Khôi phục.</p>
   <label>Mã sao lưu<textarea id="ma" rows="3" spellcheck="false"></textarea></label>
   <div class="row"><button class="alt" data-a="tao-ma">Tạo và chép mã</button><button class="alt" data-a="nhap-ma">Khôi phục từ mã</button></div>
-  <h2>Làm lại từ đầu</h2><button class="alt" data-a="xoa">Xóa tiến độ của ${esc(P().ten)}</button>
+  <h2>Làm lại từ đầu</h2><button class="alt" data-a="xoa">Xóa tiến độ và từ khó của ${esc(P().ten)}</button>
   <p class="mo">Bản ${APP_VERSION}</p></section>`;
 }
 main.addEventListener("change", e => {
@@ -416,10 +499,13 @@ main.addEventListener("change", e => {
 
 // ===== Bấm nút =====
 document.addEventListener("click", e => {
-  const b = e.target.closest("button, a[data-a]");
+  const b = e.target.closest("button, a[data-a], [data-tra]");
   if (!b || Date.now() - boClick < 80) return;
   const d = b.dataset;
+  if (d.tra !== undefined) return chamTu(b);
+  if (d.kho !== undefined) return doiKho(d.kho);
   if (d.say !== undefined) return doc(d.say);
+  if (d.chon !== undefined && L && L.khoa) { doc(d.chon); return moTra(mucTra(TU[d.chon]), b); }
   if (d.who !== undefined) { S.who = +d.who; luu(); return trangNha(); }
   if (d.nhom) { nhomMo = d.nhom; const y = scrollY; trangNha(); return scrollTo(0, y); }
   if (L && !L.khoa) {
@@ -442,9 +528,10 @@ document.addEventListener("click", e => {
   const cauBai = () => { const x = L.buoc[L.i]; return x.k === "order" ? TU[x.w].ex : x.w; };
   switch (d.a) {
     case "tiep": return tiep();
+    case "dong-tra": return dongTra();
     case "nghe": return doc(L ? cauBai() : cauNhom());
     case "cham": return doc(L ? cauBai() : cauNhom(), true);
-    case "thoat": if (!L.thoat) { L.thoat = true; b.textContent = "Bỏ bài này?"; return; } return void (location.hash = L.ve ? "#t/" + L.ve : "#");
+    case "thoat": if (!L.thoat) { L.thoat = true; b.textContent = "Bỏ bài này?"; return; } return void (location.hash = L.kho ? "#hard" : L.ve ? "#t/" + L.ve : "#");
     // Bấm "Học tiếp" khi địa chỉ không đổi thì hashchange không chạy, nên tự gọi.
     case "lai": if (location.hash === b.getAttribute("href")) { e.preventDefault(); dieuHuong(); } return;
     case "nghia": R.nghia = !R.nghia; return veLenh();
@@ -465,7 +552,7 @@ document.addEventListener("click", e => {
     }
     case "xoa": {
       if (!d.chac) { d.chac = "1"; b.textContent = "Bấm lần nữa để xóa, không lấy lại được"; return; }
-      const p = P(); p.w = {}; p.sao = 0; p.days = {}; p.room = {};
+      const p = P(); p.w = {}; p.sao = 0; p.days = {}; p.room = {}; p.kho = {};
       luu(); trangCaiDat(); return bao("Đã xóa tiến độ.");
     }
   }
@@ -473,10 +560,10 @@ document.addEventListener("click", e => {
 
 // ===== Điều hướng =====
 function dieuHuong() {
-  clearTimeout(hen); L = null; R = null; keo = null;
+  clearTimeout(hen); dongTra(); L = null; R = null; keo = null;
   if (self.speechSynthesis) speechSynthesis.cancel();
   const [v, a, b] = location.hash.slice(1).split("/");
-  document.body.classList.toggle("dang-choi", v === "learn" || v === "review" || (v === "room" && !!b));
+  document.body.classList.toggle("dang-choi", v === "learn" || v === "review" || (v === "hard" && a === "play") || (v === "room" && !!b));
   document.querySelectorAll("#nav a").forEach(x => x.toggleAttribute("aria-current", x.dataset.v === (v || "")));
   if (v === "t") trangChuDe(a);
   else if (v === "learn") {
@@ -488,6 +575,9 @@ function dieuHuong() {
     const ds = Logic.denHan(P().w, nay()).slice(0, Logic.ON_TOI_DA).map(w => TU[w]);
     if (!ds.length) return void (location.hash = "");
     batDauBai("Ôn tập", ds, false, "");
+  } else if (v === "hard") {
+    const ds = a === "play" ? Logic.chonKho(P().kho, P().w, Logic.ON_TOI_DA).map(w => TU[w]) : [];
+    if (ds.length) batDauBai("Từ khó", ds, o => !P().w[o.w], "", true); else trangKho();
   } else if (v === "room") b ? choiPhong(a, b) : trangPhong(a);
   else if (v === "words") trangTu();
   else if (v === "setup") trangCaiDat();

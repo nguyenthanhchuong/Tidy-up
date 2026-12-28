@@ -1,7 +1,7 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Test Tidy Up</title>
 <style>body{font:15px/1.5 system-ui;margin:20px;max-width:900px}.bad{color:#b00;font-weight:700}#tong{font-size:20px;font-weight:700}</style></head><body>
 <p id="tong"></p><div id="ds"></div>
-<script src="words-home.js"></script><script src="words-office.js"></script><script src="words-client.js"></script><script src="logic.js"></script><script src="scenes.js"></script>
+<script src="words-home.js"></script><script src="words-office.js"></script><script src="words-client.js"></script><script src="words-extra.js"></script><script src="logic.js"></script><script src="scenes.js"></script>
 <script>
 let dat = 0, tong = 0;
 function test(ten, f) { tong++; let e = ""; try { f(); dat++; } catch (x) { e = x.message; } const p = document.createElement("p"); p.textContent = (e ? "✗ " : "✓ ") + ten + (e ? ": " + e : ""); if (e) p.className = "bad"; ds.append(p); }
@@ -47,6 +47,20 @@ test("phòng: từ nào trong lệnh cũng có phiên âm và nghĩa", () => Sce
 test("phòng: chỗ nằm của món đồ nằm trong khung nhận", () => Scenes.PHONG.forEach(p => Object.keys(p.zones).forEach(k => { const z = p.zones[k], r = z.r; if (z.at[0] < r[0] || z.at[0] > r[0] + r[2] || z.at[1] < r[1] || z.at[1] > r[1] + r[3]) throw Error(p.id + " " + k); })));
 test("phòng: các khung nhận không chồng lên nhau", () => Scenes.PHONG.forEach(p => { const k = Object.keys(p.zones); k.forEach((a, i) => k.slice(i + 1).forEach(b => { const A = p.zones[a].r, B = p.zones[b].r; if (A[0] < B[0] + B[2] && B[0] < A[0] + A[2] && A[1] < B[1] + B[3] && B[1] < A[1] + A[3]) throw Error(p.id + ": " + a + " đè " + b); })); }));
 test("câu lệnh ghép đúng", () => bang(Logic.cauLenh({ w: "mug" }, { v: "put", p: "in", n: "sink" }), "put the mug in the sink"));
+
+const td = Logic.docPhu(TU_PHU, words, Object.keys(Scenes.PHU).map(w => ({ w, ipa: Scenes.PHU[w][0], vi: Scenes.PHU[w][1] })).concat(Object.values(Scenes.DO).filter(o => o.ipa)));
+const chuCua = c => Logic.tachCau(c).filter(x => x.n !== undefined);
+const lenhPhong = Scenes.PHONG.flatMap(p => p.items.flatMap(t => t.z.map(z => Logic.vietHoa(Logic.cauLenh(t, p.zones[z])) + ", then " + Logic.cauLenh(t, p.zones[z]) + ".")));
+test("tra từ: chữ nào trong 1.000 câu ví dụ và mọi lệnh dọn phòng cũng có nghĩa", () => rong(all.map(o => o.ex).concat(lenhPhong).flatMap(c => chuCua(c).filter(x => { const r = Logic.traTu(c, x.n, td); return !r.tu || !r.tu.vi || !r.tu.ipa; }).map(x => x.t + " (" + c + ")")), "chưa có nghĩa"));
+test("ĐỐI CHỨNG: chữ lạ thì không có nghĩa", () => { bang(Logic.timGoc("zzqx", td), null); bang(Logic.timGoc("constructor", td), null); });
+test("tra từ: từ gốc nào được trỏ tới cũng có thật", () => rong(Object.values(td.goc).filter(k => !words[k] && !td.phu[k]), "thiếu"));
+test("tra từ: dạng biến đổi về đúng từ gốc", () => bang(["running", "stopped", "using", "washes", "bigger", "went", "children", "client's", "replied", "news"].map(x => Logic.timGoc(x, td)), ["run", "stop", "use", "wash", "big", "go", "child", "client", "reply", "new"]));
+test("tra từ: chạm vào một chữ của cụm thì ra cả cụm, đứng riêng thì không", () => { bang(Logic.traTu("Put the milk next to the frying pan.", 6, td).cum.w, "frying pan"); bang(Logic.traTu("She looked after me.", 1, td).cum.w, "look after"); bang(Logic.traTu("We need a sign-off.", 4, td).cum.w, "sign-off"); bang(Logic.traTu("Look at me.", 0, td).cum, null); });
+test("tra từ: mọi cụm trong bộ từ đều tìm ra từ câu ví dụ của nó", () => rong(all.filter(o => /[ -]/.test(o.w)).filter(o => { const v = Logic.timTrongCau(o.w, o.ex), n = chuCua(o.ex.slice(0, v.dau)).length, r = Logic.traTu(o.ex, n, td); return !r.cum || (r.cum.w !== o.w && !r.cum.w.includes(o.w)); }).map(o => o.w), "không ra"));
+test("cắt câu rồi ghép lại ra câu cũ", () => rong(all.filter(o => Logic.tachCau(o.ex).map(x => x.t).join("") !== o.ex).map(o => o.w), "lệch"));
+test("tìm: đúng từ đứng đầu, biết dạng biến đổi, có dấu và không dấu", () => { const d = q => (Logic.timTu(q, all, td)[0] || {}).w; bang(["sofa", "went", "please", "washes", "  Mirror "].map(d), ["sofa", "go", "please", "wash", "mirror"]); bang(Logic.timTu("gương", all, td).some(o => o.w === "mirror"), true); bang(Logic.timTu("guong", all, td).some(o => o.w === "mirror"), true); bang(Logic.timTu("zzqx", all, td), []); bang(Logic.timTu("", all, td).length, 1000); });
+test("từ khó: lâu chưa luyện đi trước, đủ vòng; chỉ giới thiệu từ chưa học", () => { bang(Logic.chonKho({ a: 5, b: 0, c: 3, d: 0 }, { b: { b: 2 } }, 3), ["d", "b", "c"]); const t = all.slice(0, 3), b = Logic.taoBuoc(t, o => o === t[1], hat(3)); bang(b.filter(x => x.k === "intro").map(x => x.w), [t[1].w]); });
+test("từ khó: sao lưu giữ được, từ lạ bị loại, dữ liệu bản cũ vẫn đọc được", () => { const s = Logic.khoiTao(); s.p[0].kho = { sofa: 7, khongco: 1 }; bang(Logic.docDuLieu(JSON.stringify(s), words).p[0].kho, { sofa: 7 }); delete s.p[0].kho; s.p[0].sao = 4; const c = Logic.docDuLieu(JSON.stringify(s), words).p[0]; bang([c.kho, c.sao], [{}, 4]); });
 
 test("sao lưu rồi khôi phục ra y nguyên", () => { const s = Logic.khoiTao(); s.p[1].ten = "Thư"; s.p[0].w.sofa = { b: 2, d: 5, x: 1 }; s.p[0].days[9] = 3; s.p[0].room["living-1"] = 2; bang(Logic.docDuLieu(JSON.stringify(s), words), s); });
 test("mã hỏng thì trả null; từ lạ và số bậy bị loại", () => { bang(Logic.docDuLieu("abc", words), null); bang(Logic.docDuLieu(null, words), null); bang(Logic.docDuLieu('{"v":1}', words), null); const s = Logic.khoiTao(); s.p[0].w = { khongco: { b: 1 }, sofa: { b: 99, d: "x" } }; bang(Logic.docDuLieu(JSON.stringify(s), words).p[0].w, { sofa: { b: 6, d: 0, x: 0 } }); });
