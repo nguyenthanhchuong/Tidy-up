@@ -10,3 +10,4 @@ Game dọn nhà để học 1.200 từ tiếng Anh thông dụng (đời sống,
 - Nhạc nền và tiếng hiệu ứng tự tạo bằng Web Audio: `nhac.js`.
 - Luật chơi và lịch ôn: `logic.js`.
 - Sửa xong: mở `test.html`, rồi tăng `?v=` trong `index.html` và `sw.js`, tăng `CACHE_VERSION`, và `APP_VERSION` trong `app.js`.
+- Đồ lặt vặt rải quanh phòng (chỉ trang trí): `rac.js`. Thêm hình thì ghi vào cuối `HINH` rồi xuất ảnh lại.

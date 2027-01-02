@@ -1,7 +1,7 @@
 (function () {
 "use strict";
-const APP_VERSION = "4";
-const HINH = "?v=2";   // đổi hình trong img/ thì tăng số này ở đây và trong sw.js
+const APP_VERSION = "5";
+const HINH = "?v=3";   // đổi hình trong img/ thì tăng số này ở đây và trong sw.js
 const KHOA = "tidy_v1";   // mọi app cùng tài khoản GitHub dùng chung localStorage, nên phải có tiền tố riêng
 const $ = s => document.querySelector(s);
 const { topics: CHU_DE, words: TU } = Logic.docBoTu(self.TU_RAW);
@@ -128,10 +128,13 @@ function dongTu(o) {
 // Hình đã dựng sẵn bằng bake.html: do.webp là tấm ghép mọi món đồ, 11 hình một hàng, theo thứ tự của Scenes.DO.
 const THU_TU = Object.keys(Scenes.DO), COT = 11, HANG = Math.ceil(THU_TU.length / COT);
 const hinhMon = id => { const i = THU_TU.indexOf(id); return `<svg x="-40" y="-44" width="80" height="84" viewBox="${i % COT * 80} ${Math.floor(i / COT) * 84} 80 84" pointer-events="none"><image href="img/do.webp${HINH}" width="${COT * 80}" height="${HANG * 84}"/></svg>`; };
+const RAC_COT = 7, RAC_HANG = Math.ceil(Rac.TEN.length / RAC_COT);
+const hinhRac = q => { const i = Rac.TEN.indexOf(q.t); return `<g class="rac" data-dot="${q.dot}" transform="translate(${q.x} ${q.y}) rotate(${q.g}) scale(${q.c})"><svg x="-40" y="-44" width="80" height="84" viewBox="${i % RAC_COT * 80} ${Math.floor(i / RAC_COT) * 84} 80 84"><image href="img/rac.webp${HINH}" width="${RAC_COT * 80}" height="${RAC_HANG * 84}"/></svg></g>`; };
 const anhPhong = p => `<img class="scene" src="img/t-${p.id}.webp${HINH}" width="320" height="400" loading="lazy" alt="">`;
 function phongSvg(p, luot) {
   const lop = k => `<image href="img/${k}-${p.id}.webp${HINH}" width="400" height="${Iso.CAO}"/>`;
   return `<svg class="scene" id="scene" role="group" viewBox="0 20 400 ${Iso.CAO - 20}" aria-label="${p.vi} đang bừa bộn"><defs><radialGradient id="bong"><stop offset=".2" stop-color="#1c0c1c" stop-opacity=".5"/><stop offset="1" stop-color="#1c0c1c" stop-opacity="0"/></radialGradient></defs>${lop("p")}`
+    + (S.bua ? `<g pointer-events="none">${Rac.rai(p, luot, Math.random).map(hinhRac).join("")}</g>` : "")
     + `<g id="zones">${Object.keys(p.zones).map(k => `<polygon class="zone" data-z="${k}" points="${p.zones[k].pg.join(" ")}"/>`).join("")}</g>`
     + `<g class="items">${luot.map(v => `<g class="item" data-i="${v.id}" tabindex="0" role="button" aria-label="${Scenes.DO[v.id].w}" transform="translate(${v.s})"><ellipse class="bong" cx="3" cy="27" rx="31" ry="8" fill="url(#bong)"/><circle class="hit" r="34" fill="#fff" fill-opacity="0"/>${hinhMon(v.id)}</g>`).join("")}</g>`
     + `<g pointer-events="none">${p.front ? lop("f") : ""}</g><rect id="gloom" width="400" height="${Iso.CAO}" fill="#2a1240" pointer-events="none"/></svg>`;
@@ -373,6 +376,7 @@ function vePhong() {
     g.classList.toggle("fixed", !!x); g.classList.toggle("sel", R.chon === t.id); g.classList.toggle("treo", !!x && /hang|stick/.test(R.p.zones[t.z].v));
   });
   $("#gloom").setAttribute("opacity", 0.06 * (1 - da / tong));
+  sc.querySelectorAll(".rac").forEach(g => g.classList.toggle("het", +g.dataset.dot <= da));
   $("#tien").style.width = da / tong * 100 + "%";
   sc.classList.toggle("aim", !!R.chon);
   veLenh();
@@ -533,7 +537,7 @@ function trangCaiDat() {
   <button class="alt" data-say="Hello! Put the book on the shelf, please.">Nghe thử</button>
   <h2>Nhạc và âm thanh</h2><label class="tick"><input type="checkbox" id="nhac" ${S.nhac ? "checked" : ""}> Nhạc nền khi dọn phòng</label><label class="tick"><input type="checkbox" id="fx" ${S.fx ? "checked" : ""}> Tiếng báo đúng, sai</label>
   <label>Độ lớn<input type="range" id="to" min="0" max="100" step="5" value="${S.to}"></label><p class="mo">Nhạc tự nhỏ lại mỗi khi đọc tiếng Anh. Thanh này không đổi độ lớn của giọng đọc.</p>
-  <h2>Độ khó</h2><label class="tick"><input type="checkbox" id="an" ${S.an ? "checked" : ""}> Giấu câu dịch ở bài điền từ</label>
+  <h2>Độ khó</h2><label class="tick"><input type="checkbox" id="bua" ${S.bua ? "checked" : ""}> Rải thêm đồ lặt vặt cho phòng bừa bộn</label><label class="tick"><input type="checkbox" id="an" ${S.an ? "checked" : ""}> Giấu câu dịch ở bài điền từ</label>
   <h2>Chuyển sang máy khác</h2><p>Tiến độ chỉ nằm trên máy này. Muốn chuyển máy thì chép mã bên dưới, dán vào ô này ở máy mới rồi bấm Khôi phục.</p>
   <label>Mã sao lưu<textarea id="ma" rows="3" spellcheck="false"></textarea></label>
   <div class="row"><button class="alt" data-a="tao-ma">Tạo và chép mã</button><button class="alt" data-a="nhap-ma">Khôi phục từ mã</button></div>
@@ -544,7 +548,7 @@ main.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.ten !== undefined) { const v = t.value.trim(); if (v) S.p[t.dataset.ten].ten = v; else t.value = S.p[t.dataset.ten].ten; luu(); }
   else if (t.id === "giong") { S.giong = t.value; luu(); doc("Hello! Put the book on the shelf, please."); }
-  else if (t.id === "an") { S.an = t.checked; luu(); }
+  else if (t.id === "an" || t.id === "bua") { S[t.id] = t.checked; luu(); }
   else if (t.id === "nhac" || t.id === "fx") { S[t.id] = t.checked; luu(); chinhNhac(); Nhac.danhThuc(); if (t.id === "fx") Nhac.tieng("dung"); }
   else if (t.id === "to") { S.to = +t.value; luu(); }
 });

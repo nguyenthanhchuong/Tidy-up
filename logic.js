@@ -261,7 +261,7 @@
   // ===== Dữ liệu người chơi =====
   // gio: kỷ lục tính giờ của từng phòng. ngay: điểm Phòng hôm nay theo số ngày. Đều tính bằng giây.
   function nguoiMoi(ten) { return { ten, w: {}, sao: 0, days: {}, room: {}, kho: {}, gio: {}, ngay: {} }; }
-  function khoiTao() { return { v: 1, who: 0, giong: "", an: false, nhac: true, fx: true, to: 50, p: [nguoiMoi("Anh"), nguoiMoi("Vợ")] }; }
+  function khoiTao() { return { v: 1, who: 0, giong: "", an: false, bua: true, nhac: true, fx: true, to: 50, p: [nguoiMoi("Anh"), nguoiMoi("Vợ")] }; }
   // Nhận dữ liệu từ máy hoặc từ mã sao lưu. Hỏng thì trả null, không đoán.
   function docDuLieu(text, words) {
     let o;
@@ -272,6 +272,7 @@
     kq.who = o.who === 1 ? 1 : 0;
     kq.giong = typeof o.giong === "string" ? o.giong : "";
     kq.an = !!o.an;
+    kq.bua = o.bua !== false;
     kq.nhac = o.nhac !== false; kq.fx = o.fx !== false;
     if (typeof o.to === "number" && isFinite(o.to)) kq.to = Math.max(0, Math.min(100, o.to));
     kq.p = o.p.map((p, i) => {

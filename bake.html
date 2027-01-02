@@ -1,6 +1,6 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Nướng hình Tidy Up</title>
 <style>body{margin:0;background:#888;font:14px system-ui}#xem{display:flex;flex-wrap:wrap;gap:10px;padding:10px}#do{position:absolute;left:-999px}</style></head><body><div id="xem"></div><svg id="do" width="400" height="500" viewBox="-200 -200 400 500"></svg>
-<script src="logic.js"></script><script src="scenes.js"></script><script src="scenes-more.js"></script><script src="scenes-new.js"></script><script src="iso.js"></script><script src="iso-phong.js"></script>
+<script src="logic.js"></script><script src="scenes.js"></script><script src="scenes-more.js"></script><script src="scenes-new.js"></script><script src="iso.js"></script><script src="iso-phong.js"></script><script src="rac.js"></script>
 <script>
 // Trang dùng khi SỬA HÌNH, không thuộc game: biến hình vẽ thành ảnh kiểu tranh anime: nét viền nâu, bóng mềm, tông ấm.
 const NET = Iso.NET, LOC = `
@@ -43,6 +43,7 @@ const phongSvg = p => { const [n, s] = p.bg.split("<!--sau-->"), b = n.match(/<(
 const truocSvg = p => svg("0 0 400 500", W, H, p.front || "");
 async function thu(id, im, vung) {
   const p = Scenes.PHONG.find(x => x.id === id), c = await ve(phongSvg(p), W, H), x = c.getContext("2d"), k = W / 400, l = Logic.taoLuot(p, Logic.hat(21)), dem = {};
+  for (const q of Rac.rai(p, l, Logic.hat(21))) { const a = await ve(monSvg(Rac.HINH[q.t]), O, OH); x.save(); x.translate(q.x * k, q.y * k); x.rotate(q.g * Math.PI / 180); x.scale(q.c * k, q.c * k); x.drawImage(a, -40, -44, 80, 84); x.restore(); }
   for (const [i, v] of l.entries()) {
     const z = p.zones[v.z], cat = vung && i % 2 ? z.ds[dem[v.z] = (dem[v.z] || 0)] : null, q = cat || p.start[i], t = cat ? Iso.NHO : 1; if (cat) dem[v.z]++;
     for (const s of [cat ? null : svg("-40 -44 80 84", O, OH, BONG), monSvg(Scenes.DO[v.id])]) if (s) x.drawImage(await ve(s, O, OH), (q[0] - 40 * t) * k, (q[1] - 44 * t) * k, 80 * t * k, 84 * t * k);
@@ -67,6 +68,9 @@ async function xuat() {
   s.width = COT * O; s.height = Math.ceil(ids.length / COT) * OH;
   for (let i = 0; i < ids.length; i++) s.getContext("2d").drawImage(await ve(monSvg(Scenes.DO[ids[i]]), O, OH), i % COT * O, Math.floor(i / COT) * OH);
   kq.do = await gui(s, "do.webp", .78);
+  { const C = 7, c = document.createElement("canvas"); c.width = C * 120; c.height = Math.ceil(Rac.TEN.length / C) * 126;
+    for (let i = 0; i < Rac.TEN.length; i++) c.getContext("2d").drawImage(await ve(monSvg(Rac.HINH[Rac.TEN[i]]), O, OH), i % C * 120, Math.floor(i / C) * 126, 120, 126);
+    kq.rac = await gui(c, "rac.webp", .82); }
   for (const p of Scenes.PHONG) {
     kq[p.id] = await gui(await ve(phongSvg(p), W, H), `p-${p.id}.webp`, .84);
     if (p.front) kq[p.id] += await gui(await ve(truocSvg(p), W, H), `f-${p.id}.webp`, .86);
