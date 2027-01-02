@@ -1,72 +1,34 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Nướng hình Tidy Up</title>
-<style>body{margin:0;background:#888;font:14px system-ui}#xem{display:flex;flex-wrap:wrap;gap:10px;padding:10px}</style></head><body><p id="tt"></p><div id="xem"></div>
-<script src="scenes.js"></script><script src="scenes-more.js"></script><script src="scenes-new.js"></script><script src="logic.js"></script>
+<style>body{margin:0;background:#888;font:14px system-ui}#xem{display:flex;flex-wrap:wrap;gap:10px;padding:10px}#do{position:absolute;left:-999px}</style></head><body><div id="xem"></div><svg id="do" width="400" height="500" viewBox="-200 -200 400 500"></svg>
+<script src="logic.js"></script><script src="scenes.js"></script><script src="scenes-more.js"></script><script src="scenes-new.js"></script><script src="iso.js"></script><script src="iso-phong.js"></script>
 <script>
-// Trang dùng khi SỬA HÌNH, không thuộc game: dựng hình phẳng trong scenes*.js thành ảnh có ánh sáng, bóng và vân bề mặt.
-// Đèn chiếu từ trên bên trái. Mỗi mảng hình được làm phồng nhẹ rồi tính sáng tối theo độ cong.
-const LOC = `
+// Trang dùng khi SỬA HÌNH, không thuộc game: biến hình vẽ thành ảnh kiểu tranh anime: nét viền nâu, bóng mềm, tông ấm.
+const NET = Iso.NET, LOC = `
 <filter id="khoi" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
-  <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="m"/>
-  <feDiffuseLighting in="m" surfaceScale="5" diffuseConstant="1.18" lighting-color="#fff6e8" result="d"><feDistantLight azimuth="235" elevation="56"/></feDiffuseLighting>
-  <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.02" k2="0.02" result="t"/>
-  <feSpecularLighting in="m" surfaceScale="4" specularConstant=".5" specularExponent="22" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="48"/></feSpecularLighting>
-  <feComposite in="t" in2="s" operator="arithmetic" k2="1" k3=".55" result="v"/>
-  <feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="4" result="n"/>
-  <feColorMatrix in="n" values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  .9 0 0 0 -.38" result="h"/>
-  <feBlend in="h" in2="v" mode="soft-light" result="w"/>
-  <feComposite in="w" in2="SourceAlpha" operator="in"/>
+  <feColorMatrix in="SourceGraphic" values=".8 .02 0 0 .185  .01 .8 .01 0 .165  0 .02 .78 0 .16  0 0 0 1 0" result="g"/>
+  <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="m"/>
+  <feDiffuseLighting in="m" surfaceScale="4.5" diffuseConstant="1.13" lighting-color="#fffaf2" result="d"><feDistantLight azimuth="235" elevation="62"/></feDiffuseLighting>
+  <feComposite in="g" in2="d" operator="arithmetic" k1=".62" k2=".42" result="t"/><feComposite in="t" in2="SourceAlpha" operator="in" result="v"/>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="n"/><feGaussianBlur in="n" stdDeviation=".35" result="n1"/><feFlood flood-color="${NET}"/><feComposite in2="n1" operator="in" result="vien"/>
+  <feMerge><feMergeNode in="vien"/><feMergeNode in="v"/></feMerge>
 </filter>
-<filter id="mem" filterUnits="userSpaceOnUse" x="-20" y="-20" width="440" height="510" color-interpolation-filters="sRGB">
-  <feGaussianBlur in="SourceAlpha" stdDeviation="1.3" result="m"/>
-  <feDiffuseLighting in="m" surfaceScale="2.4" diffuseConstant="1.2" lighting-color="#fff8ee" result="d"><feDistantLight azimuth="235" elevation="57"/></feDiffuseLighting>
-  <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1" result="v"/>
-  <feDropShadow in="v" dx="2.2" dy="3.4" stdDeviation="2.6" flood-color="#1c0c1c" flood-opacity=".38"/>
-</filter>
-<filter id="memgo" filterUnits="userSpaceOnUse" x="-20" y="-20" width="440" height="510" color-interpolation-filters="sRGB">
-  <feTurbulence type="fractalNoise" baseFrequency=".02 .34" numOctaves="4" seed="5" result="n"/>
-  <feColorMatrix in="n" values="0 0 0 0 .2  0 0 0 0 .09  0 0 0 0 .03  1.5 0 0 0 -.58" result="g"/>
-  <feMerge result="r"><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge><feComposite in="r" in2="SourceAlpha" operator="in" result="c"/>
-  <feGaussianBlur in="SourceAlpha" stdDeviation="1.3" result="m"/>
-  <feDiffuseLighting in="m" surfaceScale="2.6" diffuseConstant="1.22" lighting-color="#fff8ee" result="d"><feDistantLight azimuth="235" elevation="57"/></feDiffuseLighting>
-  <feComposite in="c" in2="d" operator="arithmetic" k1="1" result="v"/>
-  <feDropShadow in="v" dx="2.6" dy="4" stdDeviation="3" flood-color="#1c0c1c" flood-opacity=".42"/>
-</filter>
-<filter id="vai" filterUnits="userSpaceOnUse" x="-20" y="-20" width="440" height="510" color-interpolation-filters="sRGB">
-  <feGaussianBlur in="SourceAlpha" stdDeviation="5.5" result="m"/>
-  <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="3" result="n"/>
-  <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .16 0 0 0 0" result="h"/>
-  <feComposite in="m" in2="h" operator="arithmetic" k2="1" k3=".55" result="mm"/>
-  <feDiffuseLighting in="mm" surfaceScale="8" diffuseConstant="1.25" lighting-color="#fff4e6" result="d"><feDistantLight azimuth="235" elevation="54"/></feDiffuseLighting>
-  <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1" result="v0"/><feComposite in="v0" in2="SourceAlpha" operator="in" result="v"/>
-  <feDropShadow in="v" dx="3" dy="5" stdDeviation="4" flood-color="#1c0c1c" flood-opacity=".42"/>
-</filter>
-<filter id="la" filterUnits="userSpaceOnUse" x="-20" y="-20" width="440" height="510" color-interpolation-filters="sRGB">
-  <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="6" result="n"/>
-  <feDisplacementMap in="SourceGraphic" in2="n" scale="17" xChannelSelector="R" yChannelSelector="G" result="r"/>
-  <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.6 0 0 0 -.3" result="h"/>
-  <feDiffuseLighting in="h" surfaceScale="7" diffuseConstant="1.35" lighting-color="#fffbe0" result="d"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting>
-  <feComposite in="r" in2="d" operator="arithmetic" k1="1" result="v0"/><feComposite in="v0" in2="r" operator="in" result="v"/>
-  <feDropShadow in="v" dx="2" dy="5" stdDeviation="4" flood-color="#0c200c" flood-opacity=".4"/>
-</filter>
-<filter id="co" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".5 .16" numOctaves="4" seed="9" result="h"/><feDiffuseLighting in="h" surfaceScale="3" diffuseConstant="1.3" lighting-color="#e9ffd0"><feDistantLight azimuth="250" elevation="50"/></feDiffuseLighting></filter>
-<filter id="diu" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".84"/></filter>
-<filter id="bong" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter>
-<filter id="tuong" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="2"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  1 0 0 0 -.25"/></filter>
-<filter id="go" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".012 .28" numOctaves="4" seed="8"/><feColorMatrix values="0 0 0 0 .16  0 0 0 0 .07  0 0 0 0 .03  1.5 0 0 0 -.56"/></filter>
-<radialGradient id="den" cx=".22" cy=".08" r="1.05"><stop offset="0" stop-color="#fff4d6" stop-opacity=".55"/><stop offset=".45" stop-color="#fff4d6" stop-opacity=".08"/><stop offset="1" stop-color="#1a0a2a" stop-opacity=".42"/></radialGradient>
-<linearGradient id="chan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#170a1c" stop-opacity=".42"/><stop offset=".22" stop-color="#170a1c" stop-opacity="0"/><stop offset="1" stop-color="#170a1c" stop-opacity=".2"/></linearGradient>`;
-const cat = s => { const d = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + s + "</svg>", "image/svg+xml"); return [...d.documentElement.children].map(x => new XMLSerializer().serializeToString(x).replace(' xmlns="http://www.w3.org/2000/svg"', "")); };
-const GO = /fill="#(8a4b20|b06a35|d98a3d|b56c25|ffe3b0|5e2f10|d9a963|b9824a|f0c98a|6b4323|c67c42|3f1e08)"/, LA = /fill="#(3f9b57|2f7d47|4caf66)"/;
-const locCua = (x, p) => GO.test(x) ? "memgo" : p.id === "garden" && /^<circle/.test(x) && LA.test(x) ? "la"
-  : /^<rect/.test(x) && /fill="#(2450d8|4773f5|1b3da8|e25c86|ff7fa5|c94672)"/.test(x) && /rx="(1[0-9]|2[0-9])"/.test(x) ? "vai" : "mem";
-function nenPhong(p) {
-  const m = cat(p.bg), i = m.findIndex(x => /M0 300h400v170H0z/.test(x)), ngoai = p.id === "garden";
-  const nen = m.slice(0, i + 1).join(""); let sau = m.slice(i + 1), van = "";
-  if (!ngoai && sau.length && /M0 3[34][0-9]/.test(sau[0])) van = sau.shift();     // kẻ sàn nằm phẳng, không đổ bóng
-  return nen + van
-    + (ngoai ? "" : `<rect width="400" height="288" filter="url(#tuong)" opacity=".22"/>`) + `${ngoai ? '<rect y="300" width="400" height="170" filter="url(#co)" style="mix-blend-mode:multiply" opacity=".8"/>' : ""}<rect y="300" width="400" height="170" filter="url(#go)" opacity="${ngoai ? 0 : /M0 350h400|M0 340h400M0 385|M0 345/.test(van) ? .22 : .75}"/>`
-    + `<rect y="300" width="400" height="170" fill="url(#chan)"/>`
-    + `<g>${sau.map(x => `<g filter="url(#${locCua(x, p)})">${x}</g>`).join("")}</g><rect width="400" height="470" fill="url(#den)"/>`;
+<filter id="nhoe" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="giay" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .3  0 0 0 0 .3  .9 0 0 0 -.36"/></filter>
+<linearGradient id="nang" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d8" stop-opacity=".5"/><stop offset=".45" stop-color="#fff6d8" stop-opacity="0"/><stop offset="1" stop-color="#8a3f6a" stop-opacity=".16"/></linearGradient>`;
+const mau = s => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+const hsl = c => { const [r, g, b] = c.map(x => x / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; let h = 0; if (d) h = M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, M ? d / M : 0]; };
+const cung = (a, b) => { const A = hsl(a), B = hsl(b); if (A[1] < .2 && B[1] < .2) return true; if (A[1] < .2 || B[1] < .2) return false; const d = Math.abs(A[0] - B[0]); return Math.min(d, 360 - d) < 24; };
+// Thêm nét viền bên trong: mảng nào khác hẳn màu mảng nằm dưới nó thì được viền; mảng cùng màu đậm nhạt là bóng, để nguyên.
+function vien(a) {
+  const s = document.querySelector("#do"); s.innerHTML = a; const truoc = [];
+  s.querySelectorAll("path,rect,circle,ellipse").forEach(e => {
+    const c = getComputedStyle(e); if (c.fill === "none") return;
+    const b = e.getBBox(), m = mau(c.fill), R = e.getBoundingClientRect(), x = R.x + R.width / 2, y = R.y + R.height / 2;
+    const d = truoc.filter(t => x > t.R.x && x < t.R.right && y > t.R.y && y < t.R.bottom).pop();
+    if (c.stroke === "none" && b.width * b.height > 70 && !(d && cung(d.m, m))) { e.setAttribute("stroke", NET); e.setAttribute("stroke-width", b.width * b.height > 300 ? 1.5 : 1); e.setAttribute("stroke-linejoin", "round"); }
+    truoc.push({ R, m });
+  });
+  const k = s.innerHTML; s.innerHTML = ""; return k;
 }
 const svg = (vb, w, h, than) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}"><defs>${LOC}</defs>${than}</svg>`;
 async function ve(s, w, h) {
@@ -74,38 +36,43 @@ async function ve(s, w, h) {
   await new Promise((r, j) => { im.onload = r; im.onerror = () => j(Error("hỏng svg")); im.src = u; });
   const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u); return c;
 }
-const monSvg = (o, co) => svg("-40 -44 80 84", co, co * 84 / 80, `<g filter="url(#diu)"><g filter="url(#khoi)">${o.a}</g></g>`);
-const BONG = '<ellipse cx="3" cy="28" rx="24" ry="5" fill="#1c0c1c" opacity=".45" filter="url(#bong)"/>';
-const phongSvg = p => svg("0 0 400 470", 800, 940, `<g filter="url(#diu)">${nenPhong(p)}</g>`), truocSvg = p => svg("0 0 400 470", 800, 940, `<g filter="url(#diu)">${cat(p.front || "").map(x => `<g filter="url(#${locCua(x, p)})">${x}</g>`).join("")}</g>`);
-// Ghép vài phòng vào một tấm để xem lại: tamXem(["living", ...], "xem-1")
-async function tamXem(ids, ten) {
-  const c = document.createElement("canvas"); c.width = 1600; c.height = Math.ceil(ids.length / 4) * 470; const x = c.getContext("2d");
-  for (let i = 0; i < ids.length; i++) x.drawImage(await thu(ids[i], true), i % 4 * 400, Math.floor(i / 4) * 470, 400, 470);
-  return gui(c, ten + ".webp", .85);
+const W = 900, H = 1125, O = 200, OH = 210;   // cỡ ảnh phòng và cỡ một ô trong tấm ghép món đồ
+const monSvg = o => svg("-40 -44 80 84", O, OH, `<g filter="url(#khoi)">${vien(o.a)}</g>`);
+const BONG = '<ellipse cx="3" cy="26" rx="25" ry="7" fill="#6b2f4a" opacity=".3" filter="url(#nhoe)"/>';
+const phongSvg = p => { const [n, s] = p.bg.split("<!--sau-->"), b = n.match(/<(polygon|ellipse) class="bong"[^>]*>/g) || []; return svg("0 0 400 500", W, H, n.replace(/<(polygon|ellipse) class="bong"[^>]*>/g, "") + `<rect width="400" height="500" filter="url(#giay)" opacity=".07"/><g fill="#6b2f4a" opacity=".34" filter="url(#nhoe)">${b.join("")}</g>${s}<rect width="400" height="500" fill="url(#nang)"/>`); };
+const truocSvg = p => svg("0 0 400 500", W, H, p.front || "");
+async function thu(id, im, vung) {
+  const p = Scenes.PHONG.find(x => x.id === id), c = await ve(phongSvg(p), W, H), x = c.getContext("2d"), k = W / 400, l = Logic.taoLuot(p, Logic.hat(21)), dem = {};
+  for (const [i, v] of l.entries()) {
+    const z = p.zones[v.z], cat = vung && i % 2 ? z.ds[dem[v.z] = (dem[v.z] || 0)] : null, q = cat || p.start[i], t = cat ? Iso.NHO : 1; if (cat) dem[v.z]++;
+    for (const s of [cat ? null : svg("-40 -44 80 84", O, OH, BONG), monSvg(Scenes.DO[v.id])]) if (s) x.drawImage(await ve(s, O, OH), (q[0] - 40 * t) * k, (q[1] - 44 * t) * k, 80 * t * k, 84 * t * k);
+  }
+  x.drawImage(await ve(truocSvg(p), W, H), 0, 0);
+  if (vung) Object.values(p.zones).forEach(z => { x.beginPath(); z.pg.forEach((q, i) => x[i ? "lineTo" : "moveTo"](q[0] * k, q[1] * k)); x.closePath(); x.strokeStyle = "#f0f"; x.lineWidth = 3; x.stroke(); });
+  if (!im) { c.style.width = "300px"; xem.append(c); } return c;
 }
-// ===== Xuất ảnh vào thư mục img (cần serve.ps1 đang chạy) =====
 async function gui(c, ten, q) {
   const b = await new Promise(r => c.toBlob(r, "image/webp", q)), t = await fetch("/bake/" + ten, { method: "POST", body: b });
   if (!t.ok) throw Error(ten + " " + t.status); return b.size;
 }
+// Ghép vài phòng vào một tấm để xem lại: tamXem(["living", ...], "xem-1", true) thì vẽ cả vùng nhận đồ.
+async function tamXem(ids, ten, vung) {
+  const c = document.createElement("canvas"), n = Math.min(4, ids.length); c.width = n * 480; c.height = Math.ceil(ids.length / 4) * 600; const x = c.getContext("2d");
+  for (let i = 0; i < ids.length; i++) x.drawImage(await thu(ids[i], true, vung), i % 4 * 480, Math.floor(i / 4) * 600, 480, 600);
+  return gui(c, ten + ".webp", .85);
+}
+// ===== Xuất ảnh vào thư mục img (cần serve.ps1 đang chạy): gõ await xuat() =====
 async function xuat() {
   const kq = {}, ids = Object.keys(Scenes.DO), COT = 11, s = document.createElement("canvas");
-  s.width = COT * 160; s.height = Math.ceil(ids.length / COT) * 168;
-  for (let i = 0; i < ids.length; i++) s.getContext("2d").drawImage(await ve(monSvg(Scenes.DO[ids[i]], 160), 160, 168), i % COT * 160, Math.floor(i / COT) * 168);
-  kq.do = await gui(s, "do.webp", .86);
+  s.width = COT * O; s.height = Math.ceil(ids.length / COT) * OH;
+  for (let i = 0; i < ids.length; i++) s.getContext("2d").drawImage(await ve(monSvg(Scenes.DO[ids[i]]), O, OH), i % COT * O, Math.floor(i / COT) * OH);
+  kq.do = await gui(s, "do.webp", .78);
   for (const p of Scenes.PHONG) {
-    kq[p.id] = await gui(await ve(phongSvg(p), 800, 940), `p-${p.id}.webp`, .82);
-    if (p.front) kq[p.id] += await gui(await ve(truocSvg(p), 800, 940), `f-${p.id}.webp`, .85);
-    const c = await thu(p.id, true), n = document.createElement("canvas"); n.width = 320; n.height = 376;
-    const x = n.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, 320, 376); kq[p.id] += await gui(n, `t-${p.id}.webp`, .8);
+    kq[p.id] = await gui(await ve(phongSvg(p), W, H), `p-${p.id}.webp`, .84);
+    if (p.front) kq[p.id] += await gui(await ve(truocSvg(p), W, H), `f-${p.id}.webp`, .86);
+    const c = await thu(p.id, true), n = document.createElement("canvas"); n.width = 320; n.height = 400;
+    const x = n.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, 320, 400); kq[p.id] += await gui(n, `t-${p.id}.webp`, .82);
   }
   return kq;
-}
-async function thu(id, im) {
-  const p = Scenes.PHONG.find(x => x.id === id), c = await ve(phongSvg(p), 800, 940), x = c.getContext("2d");
-  const bg = await ve(svg("-40 -44 80 84", 160, 168, BONG), 160, 168);
-  const luot = Logic.taoLuot(p, Logic.hat(21));
-  for (let i = 0; i < 8; i++) { x.drawImage(bg, (p.start[i][0] - 40) * 2, (p.start[i][1] - 44) * 2); const k = await ve(monSvg(Scenes.DO[luot[i].id], 160), 160, 168); x.drawImage(k, (p.start[i][0] - 40) * 2, (p.start[i][1] - 44) * 2); }
-  x.drawImage(await ve(truocSvg(p), 800, 940), 0, 0); if (!im) { c.style.width = "300px"; xem.append(c); } return c;
 }
 </script></body></html>

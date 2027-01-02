@@ -249,8 +249,7 @@
     }
     return kq;
   }
-  // Chỗ nằm của món thứ n trong một vùng, giãn theo bề rộng của vùng.
-  function choDat(z, n) { const b = Math.max(10, Math.min(32, (z.r[0] + z.r[2] - 20 - z.at[0]) / 2)); return [Math.round(z.at[0] + n * b), z.at[1]]; }
+
   function saoGio(giay) { return giay <= 45 ? 3 : giay <= 75 ? 2 : 1; }
   const PHAT = 5;   // mỗi lần sai cộng thêm 5 giây
   function phongHomNay(ds, ngay) {
@@ -295,6 +294,6 @@
   }
 
   root.Logic = { boDau, docPhu, timGoc, tachCau, traTu, timTu, chonKho, docBoTu, timTrongCau, khoetCau, tron, nhieu, ngaySo, cham, denHan, chonBai, taoBuoc, saoBai,
-    doGon, thongKe, chuoiNgay, vietHoa, cauLenh, manhLenh, manhDoi, nghiaLenh, hat, taoLuot, choDat, saoGio, phongHomNay, PHAT, MOI_LUOT, khoiTao, docDuLieu, ghepDuoc, xepDuoc,
+    doGon, thongKe, chuoiNgay, vietHoa, cauLenh, manhLenh, manhDoi, nghiaLenh, hat, taoLuot, saoGio, phongHomNay, PHAT, MOI_LUOT, khoiTao, docDuLieu, ghepDuoc, xepDuoc,
     NGHI, HOP_THUOC, MOI_BAI, ON_TOI_DA };
 })(typeof self !== "undefined" ? self : this);

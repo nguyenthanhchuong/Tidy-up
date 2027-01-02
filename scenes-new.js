@@ -1,7 +1,7 @@
 // Tám phòng thêm và năm cấp độ. Nạp SAU scenes-more.js.
 (function (root) {
   "use strict";
-  const { PHONG, DO, PHU, ve } = root.Scenes, { Z, nen, van, moc, thung, gio, gach, keo, hop, CHO } = ve;
+  const { PHONG, DO, PHU, Z } = root.Scenes;
   const M = (w, vi, a, them) => Object.assign({ w, vi, a }, them);
 
   Object.assign(DO, {
@@ -63,111 +63,64 @@
     exting: M("fire extinguisher", "bình chữa cháy", '<path d="M8-22q16 2 15 24" fill="none" stroke="#33283f" stroke-width="4"/><path d="M19 1h8l2 10H17z" fill="#33283f"/><path d="M-13-28H9" stroke="#33283f" stroke-width="6" stroke-linecap="round"/><path d="M-5-27h8v9h-8z" fill="#8b93a8"/><path d="M-15-4q0-15 14-15t14 15v28q0 5-5 5h-18q-5 0-5-5z" fill="#e4452a"/><rect x="-15" y="0" width="28" height="13" fill="#fff"/><path d="M-1 11q-7-3-3-9 2 2 3-1 7 5 0 10z" fill="#f08a1c"/>')
   });
 
-  const giuong = (c, d) => `<path d="M14 170q0-14 12-14h6v160H14z" fill="#8a4b20"/><path d="M36 304v24M188 304v24" stroke="#8a4b20" stroke-width="12"/><rect x="26" y="252" width="170" height="30" rx="8" fill="#fff"/><path d="M78 250h112q8 0 8 8v40H78z" fill="${c}"/><path d="M78 250h22v48H78z" fill="${d}"/><path d="M22 292h176v14H22z" fill="#b06a35"/>`;
-  const banG = (x, y, w, c) => `<path d="M${x + 12} ${y + 12}h11v76h-11zM${x + w - 23} ${y + 12}h11v76h-11z" fill="#8a4b20"/><rect x="${x}" y="${y}" width="${w}" height="14" rx="4" fill="${c || "#ffe3b0"}"/>`;
-  const tuKhoa = (x, w) => `<rect x="${x}" y="58" width="${w}" height="262" rx="4" fill="#4b7fa8"/><rect x="${x + 7}" y="66" width="${w - 14}" height="236" fill="#234559"/><path d="M${x + 7} 128h${w - 14}M${x + 7} 232h${w - 14}" stroke="#8fb0c4" stroke-width="5"/>`;
-  const [gL, gLf] = gio(345, 366), [t1, t1f] = thung(352, 352), [hD, hDf] = hop("#a86de0", "#8748c2", '<circle cx="330" cy="414" r="9" fill="#ffc93c"/><circle cx="362" cy="414" r="9" fill="#ff7fa5"/>'), [hK, hKf] = hop("#d9a15c", "#bf8743", '<path d="M340 386h14v20h-14z" fill="#fff3d6"/>');
-  const tuong = (x, y, w) => Z([x - 2, y - 68, w + 6, 68], [x + 26, y - 26], "on", "shelf", "lên kệ");
 
   const MOI = [
-    { id: "kids", t: "kids", en: "Kids' room", vi: "Phòng trẻ em", start: CHO,
-      bg: nen("#ffd36e", "#fff", "#c98b5e") + van("#b0744a") + keo(20, 118, 150) + moc(214, 54)
-        + '<path d="M276 46q28-22 56 0 28-22 50 4l-8 44q-46 22-92 0z" fill="#8fd6f7"/><path d="M292 62l12 22 12-22 12 22 12-22 12 22" stroke="#fff" stroke-width="5" fill="none"/>'
-        + giuong("#17a3b8", "#7fd6e2") + banG(214, 236, 180, "#ff8f1f") + hD,
-      front: hDf,
+    { id: "kids", t: "kids", en: "Kids' room", vi: "Phòng trẻ em",
       zones: {
-        shelf: tuong(20, 118, 150), hook: Z([184, 48, 66, 112], [222, 106], "on", "hook", "lên móc", "hang", "treo"),
-        bed: Z([36, 190, 150, 62], [64, 230], "on", "bed", "lên giường"), desk: Z([220, 178, 170, 58], [246, 210], "on", "desk", "lên bàn học"),
-        under: Z([240, 254, 128, 70], [270, 296], "under", "desk", "xuống dưới bàn học"), box: Z([298, 348, 96, 96], [332, 374], "in", "toy box", "vào thùng đồ chơi", "drop", "thả") },
+        shelf: Z("on", "shelf", "lên kệ"), hook: Z("on", "hook", "lên móc", "hang", "treo"),
+        bed: Z("on", "bed", "lên giường"), desk: Z("on", "desk", "lên bàn học"),
+        under: Z("under", "desk", "xuống dưới bàn học"), box: Z("in", "toy box", "vào thùng đồ chơi", "drop", "thả") },
       items: { teddy: ["bed", "box"], ball: ["box", "under"], doll: ["bed", "box", "shelf"], robot: ["shelf", "box"], blocks: ["box", "shelf"], toycar: ["box", "shelf", "under"], kite: ["hook"], crayons: ["desk"], puzzle: ["desk", "shelf"], drum: ["under", "box"], book: ["desk", "shelf"], backpack: ["hook", "under"], hat: ["hook"], pajamas: ["bed"], pillow: ["bed"], pencil: ["desk"] } },
 
-    { id: "laundryroom", t: "laundry", en: "Laundry room", vi: "Phòng giặt", start: CHO,
-      bg: nen("#a8d8ea", "#fff", "#8b9bb0") + gach("#7d8da3") + keo(20, 112, 150) + moc(300, 50)
-        + '<rect x="12" y="194" width="100" height="126" rx="7" fill="#fff"/><path d="M20 202h84v18H20z" fill="#d8def5"/><circle cx="90" cy="211" r="5" fill="#2450d8"/><path d="M28 211h26" stroke="#33283f" stroke-width="6"/><circle cx="62" cy="268" r="38" fill="#8b93a8"/><circle cx="62" cy="268" r="30" fill="#33475e"/>'
-        + '<path d="M130 322l14-132M214 322l-14-132" stroke="#8b93a8" stroke-width="6"/><path d="M126 190h92M132 222h80" stroke="#eef1fb" stroke-width="7" stroke-linecap="round"/>'
-        + '<path d="M276 246l72 78M352 246l-72 78" stroke="#8b93a8" stroke-width="6"/><path d="M238 238q0-9 18-9h128q10 0 10 10t-10 10H262q-24 0-24-11z" fill="#ff7fa5"/><path d="M250 238h130" stroke="#fff" stroke-width="4" stroke-dasharray="8 7"/>' + gL,
-      front: gLf,
+    { id: "laundryroom", t: "laundry", en: "Laundry room", vi: "Phòng giặt",
       zones: {
-        shelf: tuong(20, 112, 150), hook: Z([268, 44, 66, 112], [308, 102], "on", "hook", "lên móc", "hang", "treo"),
-        washer: Z([14, 190, 98, 130], [44, 268], "in", "washing machine", "vào máy giặt"),
-        rack: Z([120, 170, 104, 84], [148, 206], "on", "drying rack", "lên giàn phơi", "hang", "phơi"),
-        iboard: Z([240, 172, 152, 60], [266, 206], "on", "ironing board", "lên bàn để ủi"),
-        basket: Z([302, 318, 90, 106], [336, 350], "in", "laundry basket", "vào giỏ đồ giặt", "drop", "thả") },
+        shelf: Z("on", "shelf", "lên kệ"), hook: Z("on", "hook", "lên móc", "hang", "treo"),
+        washer: Z("in", "washing machine", "vào máy giặt"),
+        rack: Z("on", "drying rack", "lên giàn phơi", "hang", "phơi"),
+        iboard: Z("on", "ironing board", "lên bàn để ủi"),
+        basket: Z("in", "laundry basket", "vào giỏ đồ giặt", "drop", "thả") },
       items: { shirt: ["washer", "iboard", "rack"], pants: ["washer", "iboard"], socks: ["washer", "basket", "rack"], towel: ["washer", "rack", "basket"], dress: ["rack", "iboard"], pajamas: ["washer", "basket"], blanket: ["washer", "basket"], ironm: ["iboard", "shelf"], det: ["shelf"], sponge: ["shelf"], gloves: ["shelf", "hook"], hanger: ["hook", "rack"], brush: ["shelf"], apron: ["hook"], jacket: ["washer", "hook"] } },
 
-    { id: "cafe", t: "cafe", en: "Coffee shop", vi: "Quán cà phê", start: CHO,
-      bg: nen("#e9c79a", "#7a4a2b", "#8a5a3a") + van("#774b2f") + keo(200, 112, 180)
-        + '<rect x="24" y="36" width="130" height="92" rx="4" fill="#6b4323"/><rect x="31" y="43" width="116" height="78" fill="#2d3b36"/><path d="M44 62h46M44 78h60M44 94h38" stroke="#fff3d6" stroke-width="5" stroke-linecap="round"/><path d="M112 88h20v12q0 6-6 6h-8q-6 0-6-6zM132 91q8 0 6 6t-7 4" fill="none" stroke="#ffc93c" stroke-width="4"/>'
-        + '<path d="M72 262h12v56H72zM46 318h64v8H46z" fill="#33283f"/><rect x="18" y="248" width="122" height="14" rx="7" fill="#d98a3d"/>'
-        + '<path d="M182 250h212v72H182z" fill="#8a4b20"/><path d="M190 260h92v52h-92zM292 260h94v52h-94z" fill="#b06a35"/><path d="M176 238h220v14H176z" fill="#ffe3b0"/>'
-        + '<path d="M288 168h106v72H288z" fill="#5f677d"/><path d="M295 174h92v60h-92z" fill="#fff3d6"/><path d="M295 232h92" stroke="#c9d1ea" stroke-width="5"/>' + t1,
-      front: t1f,
+    { id: "cafe", t: "cafe", en: "Coffee shop", vi: "Quán cà phê",
       zones: {
-        shelf: tuong(200, 112, 180), table: Z([20, 192, 116, 56], [46, 226], "on", "table", "lên bàn"), under: Z([20, 264, 116, 60], [50, 300], "under", "table", "xuống dưới bàn"),
-        counter: Z([182, 180, 100, 58], [208, 212], "on", "counter", "lên quầy"), case: Z([286, 164, 108, 74], [318, 206], "in", "display case", "vào tủ kính trưng bày"),
-        trash: Z([318, 322, 70, 92], [350, 340], "in", "trash can", "vào thùng rác", "throw", "bỏ") },
+        shelf: Z("on", "shelf", "lên kệ"), table: Z("on", "table", "lên bàn"), under: Z("under", "table", "xuống dưới bàn"),
+        counter: Z("on", "counter", "lên quầy"), case: Z("in", "display case", "vào tủ kính trưng bày"),
+        trash: Z("in", "trash can", "vào thùng rác", "throw", "bỏ") },
       items: { mug: ["table", "counter", "shelf"], glass: ["table", "shelf"], spoon: ["table"], napkin: ["table", "trash"], cake: ["case", "table"], croissant: ["case"], donut: ["case", "table"], sandwich: ["case", "table"], teapot: ["shelf", "counter"], menu: ["counter", "table"], beans: ["shelf", "counter"], wallet: ["counter"], receipt: ["trash"], backpack: ["under"], laptop: ["table"], plate: ["shelf"], umbrella: ["under"] } },
 
-    { id: "clinicroom", t: "clinic", en: "Clinic", vi: "Phòng khám", start: CHO,
-      bg: nen("#bfe6e0", "#fff", "#86a5ae") + gach("#7897a0") + moc(162, 54) + keo(222, 112, 156)
-        + '<rect x="18" y="42" width="108" height="98" rx="5" fill="#fff"/><rect x="26" y="50" width="92" height="82" fill="#dcebf5"/><path d="M26 92h92" stroke="#8fbfd8" stroke-width="4"/><path d="M100 60v18M91 69h18" stroke="#e4452a" stroke-width="6"/>'
-        + '<path d="M30 268v56M180 268v56" stroke="#8b93a8" stroke-width="9"/><rect x="16" y="250" width="180" height="22" rx="9" fill="#17a3b8"/><path d="M16 240q0-8 9-8h34v20H16z" fill="#fff"/><path d="M96 250h100v9H96z" fill="#eef8ff"/>'
-        + banG(218, 236, 176, "#fff") + '<path d="M318 250h74v68h-74z" fill="#8fb0c4"/><path d="M324 254h62v18h-62z" fill="#234559"/><path d="M324 296h62v16h-62z" fill="#6c94aa"/>' + t1,
-      front: '<path d="M318 272h74v22h-74z" fill="#a9c8da"/><circle cx="355" cy="283" r="4" fill="#33283f"/>' + t1f,
+    { id: "clinicroom", t: "clinic", en: "Clinic", vi: "Phòng khám",
       zones: {
-        cabinet: Z([18, 42, 108, 98], [46, 96], "in", "medicine cabinet", "vào tủ thuốc"), hook: Z([130, 48, 66, 112], [170, 106], "on", "hook", "lên móc", "hang", "treo"),
-        shelf: tuong(222, 112, 156), exam: Z([20, 192, 172, 58], [48, 228], "on", "exam table", "lên giường khám"), desk: Z([222, 178, 166, 58], [248, 210], "on", "desk", "lên bàn"),
-        drawer: Z([318, 242, 74, 54], [342, 258], "in", "drawer", "vào ngăn kéo"), trash: Z([318, 322, 70, 92], [350, 340], "in", "trash can", "vào thùng rác", "throw", "bỏ") },
+        cabinet: Z("in", "medicine cabinet", "vào tủ thuốc"), hook: Z("on", "hook", "lên móc", "hang", "treo"),
+        shelf: Z("on", "shelf", "lên kệ"), exam: Z("on", "exam table", "lên giường khám"), desk: Z("on", "desk", "lên bàn"),
+        drawer: Z("in", "drawer", "vào ngăn kéo"), trash: Z("in", "trash can", "vào thùng rác", "throw", "bỏ") },
       items: { medicine: ["cabinet", "shelf"], bandage: ["cabinet", "drawer"], thermo: ["cabinet", "drawer", "desk"], stetho: ["hook", "desk"], syringe: ["trash"], mask: ["trash", "drawer"], kit: ["shelf", "cabinet"], crutches: ["exam"], gloves: ["trash", "drawer"], tissue: ["trash"], pen: ["desk"], doc: ["desk"], pillow: ["exam"], towel: ["exam"], jacket: ["hook"], keyboard: ["desk"], soap: ["shelf"] } },
 
-    { id: "classroom", t: "school", en: "Classroom", vi: "Lớp học", start: CHO,
-      bg: nen("#f3e2b8", "#fff", "#a8703f") + van("#935f33")
-        + '<rect x="90" y="30" width="220" height="112" rx="4" fill="#8a4b20"/><rect x="98" y="38" width="204" height="94" fill="#2f6e52"/><path d="M222 60h56M222 76h40" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M110 134h180v8H110z" fill="#ffe3b0"/>'
-        + '<rect x="10" y="58" width="76" height="264" fill="#8a4b20"/><rect x="17" y="66" width="62" height="246" fill="#5e2f10"/><path d="M17 130h62M17 214h62" stroke="#b9824a" stroke-width="7"/><path d="M22 126V92h9v34zM33 126V86h10v40zM45 126V96h8v30z" fill="#e4452a"/><path d="M22 306v-36h10v36zM34 306v-44h9v44zM46 306v-32h11v32z" fill="#2450d8"/>'
-        + banG(112, 238, 164) + tuKhoa(318, 76) + t1,
-      front: t1f,
+    { id: "classroom", t: "school", en: "Classroom", vi: "Lớp học",
       zones: {
-        board: Z([92, 32, 216, 110], [126, 88], "on", "blackboard", "lên bảng đen", "stick", "dán"), bookcase: Z([12, 136, 74, 120], [36, 192], "in", "bookcase", "vào tủ sách"),
-        desk: Z([114, 180, 160, 58], [140, 212], "on", "desk", "lên bàn"), under: Z([138, 254, 112, 70], [168, 296], "under", "desk", "xuống dưới bàn"),
-        locker: Z([318, 62, 76, 240], [342, 196], "in", "locker", "vào tủ cá nhân"), trash: Z([318, 322, 70, 92], [350, 340], "in", "trash can", "vào thùng rác", "throw", "vứt") },
+        board: Z("on", "blackboard", "lên bảng đen", "stick", "dán"), bookcase: Z("in", "bookcase", "vào tủ sách"),
+        desk: Z("on", "desk", "lên bàn"), under: Z("under", "desk", "xuống dưới bàn"),
+        locker: Z("in", "locker", "vào tủ cá nhân"), trash: Z("in", "trash can", "vào thùng rác", "throw", "vứt") },
       items: { pencil: ["desk"], chalk: ["desk"], eraser: ["desk"], ruler: ["desk"], globe: ["desk", "bookcase"], map: ["board"], lunch: ["locker", "under"], glue: ["desk", "trash"], book: ["bookcase", "desk"], notebook: ["desk", "bookcase"], backpack: ["under", "locker"], sticky: ["board", "trash"], scissors: ["desk"], calc: ["desk"], jacket: ["locker"], ball: ["locker", "under"], tissue: ["trash"] } },
 
-    { id: "airportroom", t: "airport", en: "Airport", vi: "Sân bay", start: CHO,
-      bg: nen("#cfe3f5", "#fff", "#7f8ea3") + gach("#728196")
-        + '<rect x="100" y="28" width="288" height="112" rx="4" fill="#5f677d"/><rect x="107" y="35" width="274" height="98" fill="#9bdcf8"/><path d="M107 116q90-20 274 0v17H107z" fill="#8fa3bf"/><path d="M160 94q0-12 20-12h110l26-26h16l-8 30q10 2 10 10t-14 8H176q-16 0-16-10z" fill="#fff"/><path d="M220 92h52l-40 26h-16z" fill="#2450d8"/><path d="M190 88h70" stroke="#2450d8" stroke-width="4" stroke-dasharray="6 6"/><path d="M198 35v98M290 35v98" stroke="#5f677d" stroke-width="5"/>'
-        + '<rect x="16" y="40" width="68" height="40" rx="4" fill="#33283f"/><path d="M26 54h34M26 66h46" stroke="#ffc93c" stroke-width="5"/>'
-        + '<path d="M16 250h112v72H16z" fill="#2450d8"/><path d="M10 236h124v15H10z" fill="#fff"/><path d="M32 284h60M78 272l16 12-16 12" stroke="#fff" stroke-width="6" fill="none"/>'
-        + '<path d="M160 268v54M264 268v54" stroke="#33283f" stroke-width="9"/><rect x="146" y="250" width="132" height="20" rx="10" fill="#33283f"/><path d="M154 255h116" stroke="#8b93a8" stroke-width="5"/>'
-        + '<path d="M304 272v50M380 272v50" stroke="#8b93a8" stroke-width="8"/><rect x="290" y="208" width="104" height="38" rx="8" fill="#3b5d8f"/><rect x="288" y="256" width="108" height="17" rx="8" fill="#4773a8"/>'
-        + '<path d="M318 398v32M374 398v32" stroke="#5f677d" stroke-width="7"/><path d="M298 372h96v16h-96z" fill="#5f677d"/>',
-      front: '<path d="M296 382h100l-7 22h-86z" fill="#8b93a8"/>',
+    { id: "airportroom", t: "airport", en: "Airport", vi: "Sân bay",
       zones: {
-        checkin: Z([12, 178, 120, 58], [38, 210], "on", "check-in counter", "lên quầy làm thủ tục"), belt: Z([148, 190, 128, 60], [176, 226], "on", "conveyor belt", "lên băng chuyền"),
-        under: Z([170, 272, 86, 52], [198, 300], "under", "conveyor belt", "xuống dưới băng chuyền"), bench: Z([288, 196, 106, 62], [316, 232], "on", "bench", "lên băng ghế"),
-        tray: Z([296, 332, 100, 72], [326, 364], "in", "tray", "vào khay") },
+        checkin: Z("on", "check-in counter", "lên quầy làm thủ tục"), belt: Z("on", "conveyor belt", "lên băng chuyền"),
+        under: Z("under", "conveyor belt", "xuống dưới băng chuyền"), bench: Z("on", "bench", "lên băng ghế"),
+        tray: Z("in", "tray", "vào khay") },
       items: { suitcase: ["belt", "checkin"], backpack: ["belt", "bench"], passport: ["checkin"], bpass: ["checkin"], phone: ["tray"], laptop: ["tray"], wallet: ["tray"], belt: ["tray"], shoes: ["tray", "under"], bottle: ["bench", "tray"], npillow: ["bench"], headset: ["tray", "bench"], magazine: ["bench"], camera: ["tray", "belt"], jacket: ["tray", "bench"], sung: ["tray"], keys: ["tray"], umbrella: ["under", "belt"] } },
 
-    { id: "hotelroom", t: "hotel", en: "Hotel room", vi: "Phòng khách sạn", start: CHO,
-      bg: nen("#dcb8a4", "#fff3e6", "#6b4a5e") + van("#5e4052") + keo(20, 112, 150) + giuong("#8f3350", "#d9a015")
-        + '<rect x="206" y="256" width="52" height="66" rx="3" fill="#8a4b20"/><path d="M202 248h60v10h-60z" fill="#ffe3b0"/><path d="M212 272h40v18h-40z" fill="#b06a35"/><path d="M214 150h34l9 34h-52z" fill="#ffe9a8"/><path d="M231 140v12" stroke="#33283f" stroke-width="4"/>'
-        + '<path d="M276 44h118v278H276z" fill="#8a4b20"/><path d="M284 52h102v156H284z" fill="#5e2f10"/><path d="M284 70h102" stroke="#c9d1ea" stroke-width="5"/><path d="M284 218h102v86H284z" fill="#8b93a8"/><path d="M292 226h86v70h-86z" fill="#33283f"/>'
-        + '<path d="M304 384l78 46M382 384l-78 46" stroke="#33283f" stroke-width="6"/><path d="M298 380h92" stroke="#d9a015" stroke-width="10" stroke-linecap="round"/>',
-      front: "",
+    { id: "hotelroom", t: "hotel", en: "Hotel room", vi: "Phòng khách sạn",
       zones: {
-        shelf: tuong(20, 112, 150), bed: Z([36, 190, 150, 62], [64, 230], "on", "bed", "lên giường"), under: Z([48, 306, 130, 30], [90, 322], "under", "bed", "xuống dưới giường", "slide", "đẩy"),
-        stand: Z([200, 190, 62, 60], [230, 228], "on", "nightstand", "lên tủ đầu giường"), closet: Z([282, 60, 106, 146], [310, 122], "in", "closet", "vào tủ quần áo", "hang", "treo"),
-        safe: Z([282, 216, 106, 88], [314, 262], "in", "safe", "vào két sắt", "lock", "khóa"), lrack: Z([298, 324, 92, 58], [330, 356], "on", "luggage rack", "lên kệ hành lý") },
+        shelf: Z("on", "shelf", "lên kệ"), bed: Z("on", "bed", "lên giường"), under: Z("under", "bed", "xuống dưới giường", "slide", "đẩy"),
+        stand: Z("on", "nightstand", "lên tủ đầu giường"), closet: Z("in", "closet", "vào tủ quần áo", "hang", "treo"),
+        safe: Z("in", "safe", "vào két sắt", "lock", "khóa"), lrack: Z("on", "luggage rack", "lên kệ hành lý") },
       items: { keycard: ["stand"], suitcase: ["lrack"], backpack: ["lrack", "bed"], pillow: ["bed"], towel: ["bed", "shelf"], slippers: ["under"], shoes: ["under"], wallet: ["safe"], passport: ["safe"], camera: ["safe"], robe: ["closet", "bed"], dress: ["closet"], jacket: ["closet"], menu: ["stand", "shelf"], phone: ["stand"], bottle: ["shelf"], dryer: ["shelf"], glass: ["shelf"] } },
 
-    { id: "warehouseroom", t: "warehouse", en: "Warehouse", vi: "Nhà kho", start: CHO,
-      bg: nen("#b9c2cc", "#f2c230", "#8d8478") + gach("#7f766b") + moc(238, 54)
-        + '<path d="M10 44h11v278H10zM180 44h11v278h-11z" fill="#2450d8"/><path d="M8 114h186v13H8zM8 232h186v13H8z" fill="#f08a1c"/><path d="M21 140l38 84M180 140l-38 84" stroke="#1b3da8" stroke-width="5"/><path d="M30 312v-40h50v40zM92 312v-52h62v52z" fill="#d9a15c"/><path d="M50 272h10v40H50zM118 260h10v52h-10z" fill="#fff3d6"/>'
-        + '<path d="M206 298h112v9H206zM206 314h112v9H206z" fill="#d98a3d"/><path d="M210 305h15v11h-15zM254 305h15v11h-15zM299 305h15v11h-15z" fill="#8a4b20"/>' + tuKhoa(330, 64) + hK,
-      front: hKf,
+    { id: "warehouseroom", t: "warehouse", en: "Warehouse", vi: "Nhà kho",
       zones: {
-        top: Z([22, 46, 158, 68], [50, 88], "on", "top shelf", "lên kệ trên cùng"), bottom: Z([22, 166, 158, 66], [50, 206], "on", "bottom shelf", "lên kệ dưới"),
-        hook: Z([206, 48, 66, 112], [246, 106], "on", "hook", "lên móc", "hang", "treo"), pallet: Z([206, 226, 114, 72], [234, 270], "on", "pallet", "lên tấm pallet"),
-        locker: Z([330, 62, 64, 240], [352, 184], "in", "locker", "vào tủ cá nhân"), box: Z([298, 348, 96, 96], [332, 374], "in", "box", "vào thùng") },
+        top: Z("on", "top shelf", "lên kệ trên cùng"), bottom: Z("on", "bottom shelf", "lên kệ dưới"),
+        hook: Z("on", "hook", "lên móc", "hang", "treo"), pallet: Z("on", "pallet", "lên tấm pallet"),
+        locker: Z("in", "locker", "vào tủ cá nhân"), box: Z("in", "box", "vào thùng") },
       items: { parcel: ["pallet", "top", "bottom"], vest: ["hook", "locker"], clipb: ["bottom", "hook"], bscan: ["bottom", "box"], tape: ["box", "bottom"], flash: ["box", "locker"], hammer: ["box", "bottom"], exting: ["hook", "bottom"], helmet: ["hook", "locker"], gloves: ["locker", "box"], rice: ["pallet"], bucket: ["bottom", "pallet"], printer: ["top"], broom: ["locker"], speaker: ["top", "pallet"], projector: ["top", "pallet"], backpack: ["locker"] } }
   ];
   delete MOI[7].items.printer;

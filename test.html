@@ -1,7 +1,7 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Test Tidy Up</title>
 <style>body{font:15px/1.5 system-ui;margin:20px;max-width:900px}.bad{color:#b00;font-weight:700}#tong{font-size:20px;font-weight:700}</style></head><body>
 <p id="tong"></p><div id="ds"></div>
-<script src="words-home.js"></script><script src="words-office.js"></script><script src="words-client.js"></script><script src="words-more.js"></script><script src="words-extra.js"></script><script src="logic.js"></script><script src="scenes.js"></script><script src="scenes-more.js"></script><script src="scenes-new.js"></script><script src="nhac.js"></script>
+<script src="words-home.js"></script><script src="words-office.js"></script><script src="words-client.js"></script><script src="words-more.js"></script><script src="words-extra.js"></script><script src="logic.js"></script><script src="scenes.js"></script><script src="scenes-more.js"></script><script src="scenes-new.js"></script><script src="iso.js"></script><script src="iso-phong.js"></script><script src="nhac.js"></script>
 <script>
 let dat = 0, tong = 0;
 function test(ten, f) { tong++; let e = ""; try { f(); dat++; } catch (x) { e = x.message; } const p = document.createElement("p"); p.textContent = (e ? "✗ " : "✓ ") + ten + (e ? ": " + e : ""); if (e) p.className = "bad"; ds.append(p); }
@@ -49,8 +49,9 @@ test("độ gọn: 0 khi chưa học, 100 khi mọi từ ở hộp 3", () => { b
 
 test("phòng: món nào cũng có hình, nghĩa, chỗ đặt hợp lệ; đủ chỗ xuất phát", () => Scenes.PHONG.forEach(p => { if (p.items.length < 14) throw Error(p.id + " chỉ có " + p.items.length + " món"); bang(p.start.length, 8); bang(new Set(p.items.map(t => t.w)).size, p.items.length, p.id + " trùng món"); p.items.forEach(t => { if (!t.a || !t.vi || !t.z.length) throw Error(t.id); t.z.forEach(z => { if (!p.zones[z]) throw Error(p.id + " " + t.id + " " + z); }); }); }));
 test("phòng: từ nào trong lệnh cũng có phiên âm và nghĩa", () => Scenes.PHONG.forEach(p => { p.items.forEach(t => { if (!t.ipa && !words[t.w]) throw Error(t.w); }); Object.values(p.zones).forEach(z => [z.v, z.p, z.n].forEach(k => { if (!Scenes.PHU[k] && !words[k]) throw Error(k); })); }));
-test("phòng: chỗ nằm của món đồ nằm trong khung nhận", () => Scenes.PHONG.forEach(p => Object.keys(p.zones).forEach(k => { const z = p.zones[k], r = z.r; if (z.at[0] < r[0] || z.at[0] > r[0] + r[2] || z.at[1] < r[1] || z.at[1] > r[1] + r[3]) throw Error(p.id + " " + k); })));
-test("phòng: các khung nhận không chồng lên nhau", () => Scenes.PHONG.forEach(p => { const k = Object.keys(p.zones); k.forEach((a, i) => k.slice(i + 1).forEach(b => { const A = p.zones[a].r, B = p.zones[b].r; if (A[0] < B[0] + B[2] && B[0] < A[0] + A[2] && A[1] < B[1] + B[3] && B[1] < A[1] + A[3]) throw Error(p.id + ": " + a + " đè " + b); })); }));
+test("phòng: vùng nào cũng có hình và ba chỗ nằm, chỗ nằm ở trong khung hình", () => Scenes.PHONG.forEach(p => Object.keys(p.zones).forEach(k => { const z = p.zones[k]; if (!z.pg || z.pg.length < 4 || z.ds.length !== 3) throw Error(p.id + " " + k); z.ds.forEach(q => { if (q[0] < 20 || q[0] > 380 || q[1] < 30 || q[1] > 480) throw Error(p.id + " " + k + " ra ngoài " + q); }); })));
+test("phòng: thả vào giữa vùng, hoặc đúng chỗ món đồ sẽ nằm, thì nhận ra đúng vùng đó", () => rong(Scenes.PHONG.flatMap(p => Object.keys(p.zones).filter(k => [p.zones[k].tam, p.zones[k].ds[0]].some(q => Iso.timVung(p.zones, q[0], q[1]) !== k)).map(k => p.id + "." + k)), "nhận nhầm"));
+test("phòng: món đồ đang bày dưới sàn không nằm sẵn trong vùng nào", () => rong(Scenes.PHONG.flatMap(p => p.start.filter(q => Iso.timVung(p.zones, q[0], q[1])).map(q => p.id + " " + q)), "đè vùng"));
 const noi = m => m.map(x => x[0]).join("");
 test("bốn kiểu câu lệnh ghép đúng, cả số ít lẫn số nhiều", () => {
   const a = { w: "mug", vi: "cái ca" }, b = { w: "socks", vi: "đôi vớ", pl: 1 }, z = { v: "put", p: "in", n: "sink", vVi: "đặt", vi: "vào bồn" }, s = { v: "hang", p: "on", n: "hook", vVi: "treo", vi: "lên móc" };
@@ -63,7 +64,7 @@ test("mỗi lượt: 8 món khác nhau, 8 chỗ khác nhau, mỗi vùng tối đ
   const l = Logic.taoLuot(p, Logic.hat(i * 1000 + n), [0, 1, 2, 3]), d = {};
   bang(l.length, 8, p.id); bang(new Set(l.map(v => v.id)).size, 8); bang(new Set(l.map(v => v.s.join())).size, 8);
   l.forEach(v => { const t = p.items.find(x => x.id === v.id), z = p.zones[v.z]; (d[v.z] = (d[v.z] || 0) + 1); if (d[v.z] > 3) throw Error(p.id + " quá 3 ở " + v.z); if (!t.z.includes(v.z) || t.z.includes(v.sai) || !p.zones[v.sai]) throw Error(p.id + " " + v.id);
-    const q = Logic.choDat(z, d[v.z] - 1); if (q[0] > z.r[0] + z.r[2]) throw Error(p.id + " tràn " + v.z); });
+    if (!z.ds[d[v.z] - 1]) throw Error(p.id + " hết chỗ nằm " + v.z); });
 } }));
 test("chơi lại thì khác: 50 lượt liền của một phòng không lượt nào giống nhau", () => { const r = Logic.hat(5), s = new Set(); for (let n = 0; n < 50; n++) s.add(JSON.stringify(Logic.taoLuot(Scenes.PHONG[0], r, [0, 1, 2, 3]))); bang(s.size, 50); });
 test("phòng hôm nay: cùng ngày thì giống hệt, 60 ngày đi qua ít nhất 15 phòng", () => { const f = n => Logic.phongHomNay(Scenes.PHONG, n); bang(f(20820).luot, f(20820).luot); const s = new Set(); for (let n = 20820; n < 20880; n++) s.add(f(n).p.id); if (s.size < 15) throw Error("chỉ " + s.size + " phòng"); });

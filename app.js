@@ -1,7 +1,7 @@
 (function () {
 "use strict";
-const APP_VERSION = "3";
-const HINH = "?v=1";   // đổi hình trong img/ thì tăng số này ở đây và trong sw.js
+const APP_VERSION = "4";
+const HINH = "?v=2";   // đổi hình trong img/ thì tăng số này ở đây và trong sw.js
 const KHOA = "tidy_v1";   // mọi app cùng tài khoản GitHub dùng chung localStorage, nên phải có tiền tố riêng
 const $ = s => document.querySelector(s);
 const { topics: CHU_DE, words: TU } = Logic.docBoTu(self.TU_RAW);
@@ -128,13 +128,13 @@ function dongTu(o) {
 // Hình đã dựng sẵn bằng bake.html: do.webp là tấm ghép mọi món đồ, 11 hình một hàng, theo thứ tự của Scenes.DO.
 const THU_TU = Object.keys(Scenes.DO), COT = 11, HANG = Math.ceil(THU_TU.length / COT);
 const hinhMon = id => { const i = THU_TU.indexOf(id); return `<svg x="-40" y="-44" width="80" height="84" viewBox="${i % COT * 80} ${Math.floor(i / COT) * 84} 80 84" pointer-events="none"><image href="img/do.webp${HINH}" width="${COT * 80}" height="${HANG * 84}"/></svg>`; };
-const anhPhong = p => `<img class="scene" src="img/t-${p.id}.webp${HINH}" width="320" height="376" loading="lazy" alt="">`;
+const anhPhong = p => `<img class="scene" src="img/t-${p.id}.webp${HINH}" width="320" height="400" loading="lazy" alt="">`;
 function phongSvg(p, luot) {
-  const lop = k => `<image href="img/${k}-${p.id}.webp${HINH}" width="400" height="470"/>`;
-  return `<svg class="scene" id="scene" role="group" viewBox="0 0 400 470" aria-label="${p.vi} đang bừa bộn"><defs><radialGradient id="bong"><stop offset=".2" stop-color="#1c0c1c" stop-opacity=".5"/><stop offset="1" stop-color="#1c0c1c" stop-opacity="0"/></radialGradient></defs>${lop("p")}`
-    + `<g id="zones">${Object.keys(p.zones).map(k => { const r = p.zones[k].r; return `<rect class="zone" data-z="${k}" x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="12"/>`; }).join("")}</g>`
+  const lop = k => `<image href="img/${k}-${p.id}.webp${HINH}" width="400" height="${Iso.CAO}"/>`;
+  return `<svg class="scene" id="scene" role="group" viewBox="0 20 400 ${Iso.CAO - 20}" aria-label="${p.vi} đang bừa bộn"><defs><radialGradient id="bong"><stop offset=".2" stop-color="#1c0c1c" stop-opacity=".5"/><stop offset="1" stop-color="#1c0c1c" stop-opacity="0"/></radialGradient></defs>${lop("p")}`
+    + `<g id="zones">${Object.keys(p.zones).map(k => `<polygon class="zone" data-z="${k}" points="${p.zones[k].pg.join(" ")}"/>`).join("")}</g>`
     + `<g class="items">${luot.map(v => `<g class="item" data-i="${v.id}" tabindex="0" role="button" aria-label="${Scenes.DO[v.id].w}" transform="translate(${v.s})"><ellipse class="bong" cx="3" cy="27" rx="31" ry="8" fill="url(#bong)"/><circle class="hit" r="34" fill="#fff" fill-opacity="0"/>${hinhMon(v.id)}</g>`).join("")}</g>`
-    + `<g pointer-events="none">${p.front ? lop("f") : ""}</g><rect id="gloom" width="400" height="470" fill="#2a1240" pointer-events="none"/></svg>`;
+    + `<g pointer-events="none">${p.front ? lop("f") : ""}</g><rect id="gloom" width="400" height="${Iso.CAO}" fill="#2a1240" pointer-events="none"/></svg>`;
 }
 
 // ===== Trang chính =====
@@ -369,10 +369,10 @@ function vePhong() {
   const sc = $("#scene"), tong = R.luot.length, da = Object.keys(R.xong).length;
   R.luot.forEach(t => {
     const g = sc.querySelector(`[data-i="${t.id}"]`), x = R.xong[t.id];
-    g.setAttribute("transform", `translate(${x || t.s})`);
+    g.setAttribute("transform", x ? `translate(${x}) scale(${Iso.NHO})` : `translate(${t.s})`);
     g.classList.toggle("fixed", !!x); g.classList.toggle("sel", R.chon === t.id); g.classList.toggle("treo", !!x && /hang|stick/.test(R.p.zones[t.z].v));
   });
-  $("#gloom").setAttribute("opacity", 0.18 * (1 - da / tong));
+  $("#gloom").setAttribute("opacity", 0.06 * (1 - da / tong));
   $("#tien").style.width = da / tong * 100 + "%";
   sc.classList.toggle("aim", !!R.chon);
   veLenh();
@@ -441,7 +441,7 @@ function dat(id, z) {
   else if (z !== v.z) { const s = R.p.zones[z]; loi(`You put ${m.pl ? "them" : "it"} ${s.p} the ${s.n}. ${giau ? "Nghe lại nhé." : `Lệnh là ${d.p} the ${d.n}.`}`); }
   else {
     const n = R.dem[z] || 0; R.dem[z] = n + 1;
-    R.xong[id] = Logic.choDat(d, n).join(); Nhac.tieng("dung");
+    R.xong[id] = d.ds[n % d.ds.length].join(); Nhac.tieng("dung");
     R.loi = `Great! ${m.pl ? "They are" : "It is"} ${d.p} the ${d.n}.`; R.kieu = "ok"; R.j++;
     if (R.j >= R.nhom[R.i].length) {
       R.i++; R.j = 0; R.hien = false;
@@ -458,12 +458,12 @@ function chamMon(id) {
 function ganKeo() {
   const sc = $("#scene"); let d = null;
   const pt = e => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(sc.getScreenCTM().inverse()); return [q.x, q.y]; };
-  const trung = (x, y) => Object.keys(R.p.zones).find(k => { const r = R.p.zones[k].r; return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]; });
+  const trung = (x, y) => Iso.timVung(R.p.zones, x, y);
   const sang = k => sc.querySelectorAll(".zone").forEach(z => z.classList.toggle("over", z.dataset.z === k));
   sc.addEventListener("pointerdown", e => {
     const el = e.target.closest(".item"), z = e.target.closest(".zone");
     // Đang chọn một món: chạm vào vùng (hoặc món đã cất nằm trong vùng) là đặt xuống.
-    if (R.chon && (z || (el && R.xong[el.dataset.i]))) { const k = z ? z.dataset.z : trung(...pt(e)); if (k) return dat(R.chon, k); }
+    if (R.chon && (z || (el && R.xong[el.dataset.i]))) { const k = trung(...pt(e)); if (k) return dat(R.chon, k); }
     if (!el) return;
     d = { id: el.dataset.i, el, s: pt(e), m: false, can: !R.xong[el.dataset.i] && !!viec() };
     if (d.can) sc.setPointerCapture(e.pointerId);
