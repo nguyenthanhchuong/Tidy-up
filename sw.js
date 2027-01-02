@@ -1,13 +1,15 @@
 // ƯU TIÊN MẠNG, cache chỉ dùng khi mất mạng: máy luôn nhận bản sửa mới nhất.
 // Đổi CSS/JS thì tăng ?v= ở index.html, ở đây, và CACHE_VERSION.
 const TIEN_TO = "tidy-up-";
-const CACHE_VERSION = TIEN_TO + "v2";
+const CACHE_VERSION = TIEN_TO + "v3";
+const HINH = "?v=1";   // cùng số với HINH trong app.js
+const ANH = ["do","f-airportroom","f-bathroom","f-bedroom","f-booth","f-cafe","f-classroom","f-clinicroom","f-desk","f-dining","f-garden","f-kids","f-kitchen","f-laundryroom","f-living","f-market","f-meetings","f-pantry","f-warehouseroom","p-airportroom","p-bathroom","p-bedroom","p-booth","p-cafe","p-classroom","p-clinicroom","p-desk","p-dining","p-garden","p-hotelroom","p-kids","p-kitchen","p-laundryroom","p-living","p-lobby","p-market","p-meetings","p-pantry","p-warehouseroom","t-airportroom","t-bathroom","t-bedroom","t-booth","t-cafe","t-classroom","t-clinicroom","t-desk","t-dining","t-garden","t-hotelroom","t-kids","t-kitchen","t-laundryroom","t-living","t-lobby","t-market","t-meetings","t-pantry","t-warehouseroom"].map(x => "./img/" + x + ".webp" + HINH);
 const SHELL = [
-  "./", "./index.html", "./style.css?v=2",
-  "./words-home.js?v=1", "./words-office.js?v=1", "./words-client.js?v=1", "./words-extra.js?v=1",
-  "./logic.js?v=2", "./scenes.js?v=1", "./app.js?v=2",
+  "./", "./index.html", "./style.css?v=3",
+  "./words-home.js?v=1", "./words-office.js?v=1", "./words-client.js?v=1", "./words-more.js?v=1", "./words-extra.js?v=2",
+  "./logic.js?v=3", "./scenes.js?v=2", "./scenes-more.js?v=1", "./scenes-new.js?v=1", "./nhac.js?v=1", "./app.js?v=3",
   "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png"
-];
+].concat(ANH);
 const FONT = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
 self.addEventListener("install", e => {
@@ -22,6 +24,14 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || !(req.url.startsWith(self.registration.scope) || FONT.test(req.url))) return;
+  // Ảnh có số ?v= riêng nên không bao giờ cũ: lấy từ máy trước cho nhanh và đỡ tốn 4G.
+  if (/\/img\/[a-z-]+\.webp\?v=\d+$/.test(req.url)) {
+    e.respondWith(caches.open(CACHE_VERSION).then(k => k.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) e.waitUntil(k.put(req, res.clone()));
+      return res;
+    }))));
+    return;
+  }
   e.respondWith(fetch(req).then(res => {
     if (res.ok || res.type === "opaque") {
       const c = res.clone();

@@ -213,14 +213,56 @@
   // ===== Dọn phòng theo lệnh =====
   function vietHoa(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function cauLenh(mon, z) { return `${z.v} the ${mon.w} ${z.p} the ${z.n}`; }
-  function taoLuot(canh, rnd) {
-    const r = rnd || Math.random;
-    return tron(canh.items, r).map(it => ({ id: it.id, z: it.z[Math.floor(r() * it.z.length)] }));
+  // Câu lệnh cắt thành mảnh [chữ, loại]: v động từ, p giới từ. Câu đọc và câu trên màn hình đều ghép từ đây nên luôn khớp nhau.
+  // kieu 0 thường, 1 nhờ lịch sự, 2 "đừng ... mà ..." (s là chỗ sai), 3 "goes".
+  function manhLenh(m, z, kieu, s) {
+    const cuoi = (z, d) => [[z.p, "p"], [` the ${z.n}${d}`]];
+    if (kieu === 1) return [["Could you "], [z.v, "v"], [` the ${m.w} `], ...cuoi(z, ", please?")];
+    if (kieu === 2) return [["Don't "], [s.v, "v"], [` the ${m.w} `], ...cuoi(s, ". "), [vietHoa(z.v), "v"], [m.pl ? " them " : " it "], ...cuoi(z, ".")];
+    if (kieu === 3) return [[`The ${m.w} `], [m.pl ? "go" : "goes", "v"], [" "], ...cuoi(z, ".")];
+    return [[vietHoa(z.v), "v"], [` the ${m.w} `], ...cuoi(z, ".")];
+  }
+  // Hai việc một lúc: "Put the mug in the sink, then hang the towel on the hook."
+  function manhDoi(m1, z1, m2, z2) {
+    return [[[vietHoa(z1.v), "v"], [` the ${m1.w} `], [z1.p, "p"], [` the ${z1.n}, `]], [["then "], [z2.v, "v"], [` the ${m2.w} `], [z2.p, "p"], [` the ${z2.n}.`]]];
+  }
+  function nghiaLenh(m, z, kieu, s) {
+    const viec = `${z.vVi} ${m.vi} ${z.vi}`;
+    return vietHoa(kieu === 1 ? `bạn ${viec} giúp nhé?` : kieu === 2 ? `đừng ${s.vVi} ${m.vi} ${s.vi}. ${vietHoa(z.vVi)} ${z.vi}.`
+      : kieu === 3 ? `${m.vi} thì ${z.vVi} ${z.vi}.` : viec + ".");
+  }
+  // Số ngẫu nhiên có hạt giống: cùng hạt thì hai máy ra cùng một dãy.
+  function hat(a) {
+    return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  // Một lượt: rút 8 món trong kho đồ của phòng, xáo chỗ nằm, mỗi chỗ nhận tối đa 3 món. kieu: các kiểu câu được dùng.
+  const MOI_LUOT = 8, TOI_DA = 3;
+  function taoLuot(canh, rnd, kieu) {
+    const r = rnd || Math.random, dem = {}, kq = [], cho = tron(canh.start, r), k = kieu || [0], zs = Object.keys(canh.zones);
+    for (const it of tron(canh.items, r)) {
+      if (kq.length >= MOI_LUOT) break;
+      const z = tron(it.z, r).sort((a, b) => (dem[a] || 0) - (dem[b] || 0))[0];
+      if ((dem[z] || 0) >= TOI_DA) continue;
+      dem[z] = (dem[z] || 0) + 1;
+      const sai = zs.filter(x => !it.z.includes(x));
+      kq.push({ id: it.id, z, s: cho[kq.length], k: k[Math.floor(r() * k.length)], sai: sai[Math.floor(r() * sai.length)] });
+    }
+    return kq;
+  }
+  // Chỗ nằm của món thứ n trong một vùng, giãn theo bề rộng của vùng.
+  function choDat(z, n) { const b = Math.max(10, Math.min(32, (z.r[0] + z.r[2] - 20 - z.at[0]) / 2)); return [Math.round(z.at[0] + n * b), z.at[1]]; }
+  function saoGio(giay) { return giay <= 45 ? 3 : giay <= 75 ? 2 : 1; }
+  const PHAT = 5;   // mỗi lần sai cộng thêm 5 giây
+  function phongHomNay(ds, ngay) {
+    const r = hat(ngay * 7919); r();
+    const p = ds[Math.floor(r() * ds.length)];
+    return { p, luot: taoLuot(p, r, [0, 1, 2, 3]) };
   }
 
   // ===== Dữ liệu người chơi =====
-  function nguoiMoi(ten) { return { ten, w: {}, sao: 0, days: {}, room: {}, kho: {} }; }
-  function khoiTao() { return { v: 1, who: 0, giong: "", an: false, p: [nguoiMoi("Anh"), nguoiMoi("Vợ")] }; }
+  // gio: kỷ lục tính giờ của từng phòng. ngay: điểm Phòng hôm nay theo số ngày. Đều tính bằng giây.
+  function nguoiMoi(ten) { return { ten, w: {}, sao: 0, days: {}, room: {}, kho: {}, gio: {}, ngay: {} }; }
+  function khoiTao() { return { v: 1, who: 0, giong: "", an: false, nhac: true, fx: true, to: 50, p: [nguoiMoi("Anh"), nguoiMoi("Vợ")] }; }
   // Nhận dữ liệu từ máy hoặc từ mã sao lưu. Hỏng thì trả null, không đoán.
   function docDuLieu(text, words) {
     let o;
@@ -231,6 +273,8 @@
     kq.who = o.who === 1 ? 1 : 0;
     kq.giong = typeof o.giong === "string" ? o.giong : "";
     kq.an = !!o.an;
+    kq.nhac = o.nhac !== false; kq.fx = o.fx !== false;
+    if (typeof o.to === "number" && isFinite(o.to)) kq.to = Math.max(0, Math.min(100, o.to));
     kq.p = o.p.map((p, i) => {
       const n = nguoiMoi(p && typeof p.ten === "string" && p.ten.trim() ? p.ten.trim().slice(0, 20) : kq.p[i].ten);
       if (!p) return n;
@@ -242,13 +286,15 @@
       Object.keys(p.kho || {}).forEach(k => { if (!words || co(words, k)) n.kho[k] = so(p.kho[k]); });
       n.sao = so(p.sao);
       Object.keys(p.days || {}).forEach(k => { if (/^\d+$/.test(k)) n.days[k] = so(p.days[k]); });
-      Object.keys(p.room || {}).forEach(k => { if (/^[a-z]+-[123]$/.test(k)) n.room[k] = Math.min(3, so(p.room[k])); });
+      Object.keys(p.room || {}).forEach(k => { if (/^[a-z]+-[1-4]$/.test(k)) n.room[k] = Math.min(3, so(p.room[k])); });
+      Object.keys(p.gio || {}).forEach(k => { if (/^[a-z]+$/.test(k) && so(p.gio[k]) > 0) n.gio[k] = p.gio[k]; });
+      Object.keys(p.ngay || {}).forEach(k => { if (/^\d+$/.test(k) && so(p.ngay[k]) > 0) n.ngay[k] = p.ngay[k]; });
       return n;
     });
     return kq;
   }
 
   root.Logic = { boDau, docPhu, timGoc, tachCau, traTu, timTu, chonKho, docBoTu, timTrongCau, khoetCau, tron, nhieu, ngaySo, cham, denHan, chonBai, taoBuoc, saoBai,
-    doGon, thongKe, chuoiNgay, vietHoa, cauLenh, taoLuot, khoiTao, docDuLieu, ghepDuoc, xepDuoc,
+    doGon, thongKe, chuoiNgay, vietHoa, cauLenh, manhLenh, manhDoi, nghiaLenh, hat, taoLuot, choDat, saoGio, phongHomNay, PHAT, MOI_LUOT, khoiTao, docDuLieu, ghepDuoc, xepDuoc,
     NGHI, HOP_THUOC, MOI_BAI, ON_TOI_DA };
 })(typeof self !== "undefined" ? self : this);

@@ -188,5 +188,5 @@
     hook: ["hʊk", "cái móc"], basket: ["ˈbæskɪt", "cái giỏ"], bed: ["bed", "cái giường"], "towel rack": ["ˈtaʊəl ˌræk", "thanh treo khăn"],
     chair: ["tʃer", "cái ghế"], chairs: ["tʃerz", "những cái ghế"], table: ["ˈteɪbəl", "cái bàn"], box: ["bɑːks", "cái thùng, hộp"]
   };
-  root.Scenes = { PHONG, DO, PHU };
+  root.Scenes = { PHONG, DO, PHU, ve: { Z, nen, van, moc, thung, gio } };
 })(typeof self !== "undefined" ? self : this);

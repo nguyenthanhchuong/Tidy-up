@@ -1,7 +1,7 @@
 {
   "name": "Tidy Up! Dọn nhà học tiếng Anh",
   "short_name": "Tidy Up!",
-  "description": "Game dọn nhà để học 1.000 từ tiếng Anh thông dụng",
+  "description": "Game dọn nhà để học 1.200 từ tiếng Anh thông dụng",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

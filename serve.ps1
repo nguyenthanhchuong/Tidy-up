@@ -19,7 +19,16 @@ while ($listener.IsListening) {
   if ($path -eq "/") { $path = "/index.html" }
   $filePath = Join-Path $root ($path.TrimStart("/"))
 
-  if (Test-Path $filePath -PathType Leaf) {
+  # Chỉ dùng khi sửa hình: bake.html gửi ảnh đã dựng về thư mục img.
+  if ($req.HttpMethod -eq "POST") {
+    if ($path -match '^/bake/([a-z0-9-]+\.webp)$') {
+      $ten = $Matches[1]
+      $ms = New-Object System.IO.MemoryStream
+      $req.InputStream.CopyTo($ms)
+      New-Item -ItemType Directory -Force (Join-Path $root "img") | Out-Null
+      [System.IO.File]::WriteAllBytes((Join-Path $root "img\$ten"), $ms.ToArray())
+    } else { $res.StatusCode = 403 }
+  } elseif (Test-Path $filePath -PathType Leaf) {
     $ext = [System.IO.Path]::GetExtension($filePath)
     $contentType = $mime[$ext]
     if (-not $contentType) { $contentType = "application/octet-stream" }

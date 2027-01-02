@@ -46,8 +46,8 @@ button[aria-pressed=true] { background: var(--ink); color: #fff; }
 .sao i { font-style: normal; opacity: .25; }
 .to-sao { font-size: 48px; line-height: 1; margin: 6px 0 10px; }
 
-.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-.modes button { padding: 6px 4px; line-height: 1.15; }
+
+
 .luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
 .luoi.to { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .chu-de { display: flex; flex-direction: column; background: #fff; border-radius: 18px; padding: 12px 14px; text-decoration: none; line-height: 1.25; }
@@ -146,3 +146,16 @@ input[type=search], .cd input:not([type=checkbox]), select, textarea { font: inh
 #nav a[aria-current] { background: var(--bg); color: var(--ink); }
 #toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 90vw; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 14px; z-index: 20; box-shadow: 0 0 0 2px #fff; }
 @media (prefers-reduced-motion: reduce) { .thanh i { transition: none; } }
+
+/* Bản 3: cấp độ, phòng hôm nay, tính giờ */
+h3 { font-size: 19px; font-weight: 800; margin: 18px 0 8px; }
+img.scene { height: auto; }
+.cap-so { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.cap-so button { font-size: 20px; min-height: 48px; padding: 4px; }
+.cap-so + .phu { margin: 0; } .cap-so + .phu + .mo { margin: 0; }
+.hom-nay { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 14px; padding: 10px; background: #fff; border-radius: 24px; text-decoration: none; line-height: 1.3; }
+.hom-nay b { display: block; font-size: 18px; font-weight: 800; margin-bottom: 2px; }
+.hom-nay img { border-radius: 16px; }
+#gio { min-width: 52px; text-align: right; font-size: 22px; font-variant-numeric: tabular-nums; }
+.item.treo .bong, .item.held .bong { display: none; }
+.cd input[type=range] { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; accent-color: var(--blue); }

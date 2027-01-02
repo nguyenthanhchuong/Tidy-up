@@ -691,4 +691,61 @@ sign|saɪn|biển báo; sign in: ghi tên khi vào, đăng nhập
 lost|lɔːst|đã làm mất, đã thua (của lose)
 teddy|ˈtedi|gấu bông (teddy bear)
 bear|ber|con gấu
+don't|doʊnt|đừng, không
+watering|ˈwɔːtərɪŋ|việc tưới nước
+luggage|ˈlʌɡɪdʒ|hành lý
+recycling|riːˈsaɪklɪŋ|việc tái chế
+bin|bɪn|thùng rác
+display|dɪˈspleɪ|trưng bày
+fly|flaɪ|bay; thả (diều)
+flew|=fly
+piece|piːs|mảnh, miếng
+red|red|màu đỏ
+fairy|ˈferi|nàng tiên
+tale|teɪl|câu chuyện
+girl|ɡɜːrl|cô bé, con gái
+softener|ˈsɔːfənər|chất làm mềm
+kitchen|ˈkɪtʃən|nhà bếp
+bean|biːn|hạt, hạt đậu
+banana|bəˈnænə|quả chuối
+whipped|wɪpt|được đánh bông
+cream|kriːm|kem
+less|les|ít hơn
+honey|ˈhʌni|mật ong
+place|pleɪs|nơi, chỗ
+arm|ɑːrm|cánh tay
+doctor|ˈdɑːktər|bác sĩ
+aid|eɪd|sự giúp đỡ, cứu trợ
+kit|kɪt|bộ đồ dùng
+x|eks|chữ X
+ray|reɪ|tia
+sleepiness|ˈsliːpinəs|sự buồn ngủ
+effect|ɪˈfekt|tác động, hiệu ứng
+spring|sprɪŋ|mùa xuân
+foot|fʊt|bàn chân
+kind|kaɪnd|tử tế, hiền; loại
+if|ɪf|nếu
+without|wɪˈðaʊt|không có, thiếu
+neck|nek|cổ
+conveyor|kənˈveɪər|băng tải
+baggage|ˈbæɡɪdʒ|hành lý
+claim|kleɪm|nhận lại; yêu cầu
+plane|pleɪn|máy bay
+japan|dʒəˈpæn|Nhật Bản
+attendant|əˈtendənt|người phục vụ
+gave|=give
+said|=say
+aisle|aɪl|lối đi giữa các hàng ghế
+jet|dʒet|máy bay phản lực
+lag|læɡ|sự chậm trễ
+checkout|ˈtʃekaʊt|việc trả phòng, tính tiền
+safety|ˈseɪfti|sự an toàn
+vest|vest|áo gi-lê
+barcode|ˈbɑːrkoʊd|mã vạch
+dark|dɑːrk|tối
+fire|ˈfaɪər|lửa, đám cháy
+extinguisher|ɪkˈstɪŋɡwɪʃər|bình dập lửa
+truck|trʌk|xe tải
+dock|dɑːk|bến bốc dỡ
+bottle|ˈbɑːtəl|cái chai, bình
 `;
