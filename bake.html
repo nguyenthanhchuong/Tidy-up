@@ -41,11 +41,11 @@ const monSvg = o => svg("-40 -44 80 84", O, OH, `<g filter="url(#khoi)">${vien(o
 const BONG = '<ellipse cx="3" cy="26" rx="25" ry="7" fill="#6b2f4a" opacity=".3" filter="url(#nhoe)"/>';
 const phongSvg = p => { const [n, s] = p.bg.split("<!--sau-->"), b = n.match(/<(polygon|ellipse) class="bong"[^>]*>/g) || []; return svg("0 0 400 500", W, H, n.replace(/<(polygon|ellipse) class="bong"[^>]*>/g, "") + `<rect width="400" height="500" filter="url(#giay)" opacity=".07"/><g fill="#6b2f4a" opacity=".34" filter="url(#nhoe)">${b.join("")}</g>${s}<rect width="400" height="500" fill="url(#nang)"/>`); };
 const truocSvg = p => svg("0 0 400 500", W, H, p.front || "");
-async function thu(id, im, vung) {
+async function thu(id, im, vung, sach) {
   const p = Scenes.PHONG.find(x => x.id === id), c = await ve(phongSvg(p), W, H), x = c.getContext("2d"), k = W / 400, l = Logic.taoLuot(p, Logic.hat(21)), dem = {};
-  for (const q of Rac.rai(p, l, Logic.hat(21))) { const a = await ve(monSvg(Rac.HINH[q.t]), O, OH); x.save(); x.translate(q.x * k, q.y * k); x.rotate(q.g * Math.PI / 180); x.scale(q.c * k, q.c * k); x.drawImage(a, -40, -44, 80, 84); x.restore(); }
+  if (!sach) for (const q of Rac.rai(p, l, Logic.hat(21))) { const a = await ve(monSvg(Rac.HINH[q.t]), O, OH); x.save(); x.translate(q.x * k, q.y * k); x.rotate(q.g * Math.PI / 180); x.scale(q.c * k, q.c * k); x.drawImage(a, -40, -44, 80, 84); x.restore(); }
   for (const [i, v] of l.entries()) {
-    const z = p.zones[v.z], cat = vung && i % 2 ? z.ds[dem[v.z] = (dem[v.z] || 0)] : null, q = cat || p.start[i], t = cat ? Iso.NHO : 1; if (cat) dem[v.z]++;
+    const z = p.zones[v.z], cat = sach || (vung && i % 2) ? z.ds[dem[v.z] = (dem[v.z] || 0)] : null, q = cat || p.start[i], t = cat ? Iso.NHO : 1; if (cat) dem[v.z]++;
     for (const s of [cat ? null : svg("-40 -44 80 84", O, OH, BONG), monSvg(Scenes.DO[v.id])]) if (s) x.drawImage(await ve(s, O, OH), (q[0] - 40 * t) * k, (q[1] - 44 * t) * k, 80 * t * k, 84 * t * k);
   }
   x.drawImage(await ve(truocSvg(p), W, H), 0, 0);
@@ -74,8 +74,10 @@ async function xuat() {
   for (const p of Scenes.PHONG) {
     kq[p.id] = await gui(await ve(phongSvg(p), W, H), `p-${p.id}.webp`, .84);
     if (p.front) kq[p.id] += await gui(await ve(truocSvg(p), W, H), `f-${p.id}.webp`, .86);
-    const c = await thu(p.id, true), n = document.createElement("canvas"); n.width = 320; n.height = 400;
-    const x = n.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, 320, 400); kq[p.id] += await gui(n, `t-${p.id}.webp`, .82);
+    for (const k of ["t", "s"]) {
+      const c = await thu(p.id, true, false, k === "s"), n = document.createElement("canvas"); n.width = 320; n.height = 400;
+      const x = n.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, 320, 400); kq[p.id] += await gui(n, `${k}-${p.id}.webp`, .82);
+    }
   }
   return kq;
 }

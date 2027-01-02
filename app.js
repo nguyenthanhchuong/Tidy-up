@@ -1,7 +1,7 @@
 (function () {
 "use strict";
-const APP_VERSION = "5";
-const HINH = "?v=3";   // đổi hình trong img/ thì tăng số này ở đây và trong sw.js
+const APP_VERSION = "6";
+const HINH = "?v=4";   // đổi hình trong img/ thì tăng số này ở đây và trong sw.js
 const KHOA = "tidy_v1";   // mọi app cùng tài khoản GitHub dùng chung localStorage, nên phải có tiền tố riêng
 const $ = s => document.querySelector(s);
 const { topics: CHU_DE, words: TU } = Logic.docBoTu(self.TU_RAW);
@@ -129,8 +129,9 @@ function dongTu(o) {
 const THU_TU = Object.keys(Scenes.DO), COT = 11, HANG = Math.ceil(THU_TU.length / COT);
 const hinhMon = id => { const i = THU_TU.indexOf(id); return `<svg x="-40" y="-44" width="80" height="84" viewBox="${i % COT * 80} ${Math.floor(i / COT) * 84} 80 84" pointer-events="none"><image href="img/do.webp${HINH}" width="${COT * 80}" height="${HANG * 84}"/></svg>`; };
 const RAC_COT = 7, RAC_HANG = Math.ceil(Rac.TEN.length / RAC_COT);
-const hinhRac = q => { const i = Rac.TEN.indexOf(q.t); return `<g class="rac" data-dot="${q.dot}" transform="translate(${q.x} ${q.y}) rotate(${q.g}) scale(${q.c})"><svg x="-40" y="-44" width="80" height="84" viewBox="${i % RAC_COT * 80} ${Math.floor(i / RAC_COT) * 84} 80 84"><image href="img/rac.webp${HINH}" width="${RAC_COT * 80}" height="${RAC_HANG * 84}"/></svg></g>`; };
-const anhPhong = p => `<img class="scene" src="img/t-${p.id}.webp${HINH}" width="320" height="400" loading="lazy" alt="">`;
+const hinhRac = q => { const i = Rac.TEN.indexOf(q.t); return `<g class="rac" data-x="${q.x}" data-y="${q.y}" transform="translate(${q.x} ${q.y}) rotate(${q.g}) scale(${q.c})"><svg x="-40" y="-44" width="80" height="84" viewBox="${i % RAC_COT * 80} ${Math.floor(i / RAC_COT) * 84} 80 84"><image href="img/rac.webp${HINH}" width="${RAC_COT * 80}" height="${RAC_HANG * 84}"/></svg></g>`; };
+// Phòng đã dọn xong thì ảnh cũng phải sạch: s- là ảnh gọn gàng, t- là ảnh bừa bộn.
+const anhPhong = (p, sach) => `<img class="scene" src="img/${sach ? "s" : "t"}-${p.id}.webp${HINH}" width="320" height="400" loading="lazy" alt="">`;
 function phongSvg(p, luot) {
   const lop = k => `<image href="img/${k}-${p.id}.webp${HINH}" width="400" height="${Iso.CAO}"/>`;
   return `<svg class="scene" id="scene" role="group" viewBox="0 20 400 ${Iso.CAO - 20}" aria-label="${p.vi} đang bừa bộn"><defs><radialGradient id="bong"><stop offset=".2" stop-color="#1c0c1c" stop-opacity=".5"/><stop offset="1" stop-color="#1c0c1c" stop-opacity="0"/></radialGradient></defs>${lop("p")}`
@@ -142,7 +143,7 @@ function phongSvg(p, luot) {
 
 // ===== Trang chính =====
 const saoPhong = id => Math.max(...[1, 2, 3, 4].map(k => P().room[id + "-" + k] || 0));
-const thePhong = r => `<a class="the-phong" href="#room/${r.id}">${anhPhong(r)}<b>${r.en}</b><span class="mo">${r.vi}</span><span>${sao(saoPhong(r.id))}</span></a>`;
+const thePhong = r => `<a class="the-phong" href="#room/${r.id}">${anhPhong(r, saoPhong(r.id))}<b>${r.en}</b><span class="mo">${r.vi}</span><span>${sao(saoPhong(r.id))}</span></a>`;
 const giayDep = g => g >= 60 ? `${Math.floor(g / 60)} phút ${Math.round(g % 60)} giây` : `${Math.round(g * 10) / 10}`.replace(".", ",") + " giây";
 const tenNgay = () => { const d = new Date(), h = x => String(x).padStart(2, "0"); return h(d.getDate()) + "/" + h(d.getMonth() + 1); };
 const tuCap = c => CHU_DE.filter(t => c.chuDe.includes(t.id)).flatMap(t => t.words);
@@ -165,7 +166,7 @@ function trangNha() {
     ${kho ? `<a class="btn alt" href="#hard">Từ khó (${kho})</a>` : ""}</div>
     ${han.length > Logic.ON_TOI_DA ? `<p class="mo">Còn ${han.length} từ cần ôn, mỗi lượt ${Logic.ON_TOI_DA} từ.</p>` : ""}
   </section>
-  <a class="hom-nay" href="#today">${anhPhong(hn)}<span><b>Phòng hôm nay: ${hn.en}</b><span>${S.p.some(x => x.ngay[n]) ? S.p.map(x => `${esc(x.ten)}: ${x.ngay[n] ? giayDep(x.ngay[n]) : "chưa chơi"}`).join("<br>") : "Hai máy cùng một phòng, cùng món đồ. Ai nhanh hơn?"}</span></span></a>
+  <a class="hom-nay" href="#today">${anhPhong(hn, p.ngay[n])}<span><b>Phòng hôm nay: ${hn.en}</b><span>${S.p.some(x => x.ngay[n]) ? S.p.map(x => `${esc(x.ten)}: ${x.ngay[n] ? giayDep(x.ngay[n]) : "chưa chơi"}`).join("<br>") : "Hai máy cùng một phòng, cùng món đồ. Ai nhanh hơn?"}</span></span></a>
   <h2>Chọn cấp độ</h2>
   <div class="cap-so" role="group" aria-label="Cấp độ">${CAP_DO.map(x => `<button data-capdo="${x.k}" aria-pressed="${x === c}" aria-label="Cấp ${x.k}: ${x.vi}">${x.k}</button>`).join("")}</div>
   <p class="phu"><b>Cấp ${c.k}: ${c.vi}</b>${c.k === capNen() ? " (nên học lúc này)" : ""}</p><p class="mo">Đã học ${tu.filter(o => p.w[o.w]).length} trên ${tu.length} từ của cấp này.</p>
@@ -342,7 +343,7 @@ function trangPhong(id) {
     main.innerHTML = `<h1>Dọn phòng</h1><p class="phu">Nghe lệnh tiếng Anh và đặt đồ về đúng chỗ.</p>${CAP_DO.map(c => `<h2>Cấp ${c.k}: ${c.vi}</h2><div class="luoi to">${Scenes.PHONG.filter(r => r.cap === c.k).map(thePhong).join("")}</div>`).join("")}`;
     return;
   }
-  main.innerHTML = `<p><a class="ve" href="#">Về nhà</a></p><h1>${p.en}</h1><p class="phu">${p.vi}. Mỗi lượt rút ${Logic.MOI_LUOT} trong ${p.items.length} món đồ.</p><div class="play"><div class="room">${anhPhong(p)}</div>
+  main.innerHTML = `<p><a class="ve" href="#">Về nhà</a></p><h1>${p.en}</h1><p class="phu">${p.vi}. Mỗi lượt rút ${Logic.MOI_LUOT} trong ${p.items.length} món đồ.</p><div class="play"><div class="room">${anhPhong(p, saoPhong(id))}</div>
     <div class="cap">${CAP.map(([k, t, m]) => `<a class="chu-de" href="#room/${id}/${k}"><b>${t}</b><span>${m}</span><span>${sao(P().room[id + "-" + k] || 0)}</span>${k === "4" && S.p.some(x => x.gio[id]) ? `<span class="mo">Kỷ lục: ${S.p.filter(x => x.gio[id]).map(x => `${esc(x.ten)} ${giayDep(x.gio[id])}`).join(", ")}</span>` : ""}</a>`).join("")}</div></div>`;
 }
 const giayR = () => (Date.now() - R.t0) / 1000 + R.sai * Logic.PHAT;
@@ -367,7 +368,34 @@ const manhNhom = () => {
   const [a, b] = R.nhom[R.i], z = R.p.zones;
   return b ? Logic.manhDoi(mon(a.id), z[a.z], mon(b.id), z[b.z]) : [Logic.manhLenh(mon(a.id), z[a.z], a.k, z[a.sai])];
 };
-const cauNhom = () => manhNhom().flat().map(x => x[0]).join("");
+// Việc cuối của mỗi lượt: còn rác thì chưa được báo là phòng sạch.
+const CAU_QUET = "Now sweep up the trash.";
+const racCon = () => [...document.querySelectorAll("#scene .rac:not(.het)")];
+function boRac(g) { g.classList.add("het"); setTimeout(() => g.remove(), 300); }   // xóa hẳn, không chỉ làm mờ
+let keuQuet = 0;
+function quet(x, y) {
+  $("#choi").setAttribute("transform", `translate(${x},${y - 22})`);
+  const trung = racCon().filter(g => Math.hypot(g.dataset.x - x, g.dataset.y - y) < 36);
+  if (!trung.length) return;
+  trung.forEach(boRac);
+  if (Date.now() - keuQuet > 90) { keuQuet = Date.now(); Nhac.tieng("nhac"); }
+  const n = racCon().length;
+  if (n) $("#con").textContent = n; else vePhong();
+}
+function veQuet(h) {
+  const sc = $("#scene");
+  if (!R.quet) {
+    R.quet = true; R.giay = Math.round(giayR() * 10) / 10;   // đồng hồ dừng ở đây, quét rác không tính giờ
+    if (R.cap === "4") $("#gio").textContent = Math.floor(R.giay) + "s";
+    sc.classList.add("quet");
+    sc.insertAdjacentHTML("beforeend", `<g id="choi" pointer-events="none" transform="translate(200,400)">${hinhMon("broom")}</g>`);
+    clearTimeout(hen); hen = setTimeout(() => doc(CAU_QUET), 600);
+  }
+  h.innerHTML = `<p class="step">Việc cuối</p><p class="say"><span data-cau="${CAU_QUET}">${manh(CAU_QUET, { n: 0 })}</span></p>
+    <div class="row"><button class="go" data-a="nghe">Nghe</button><button class="alt" data-a="cham">Nghe chậm</button><button class="alt" data-a="quet-het">Quét hết</button></div>
+    <p class="note">Giờ quét hết rác đi. Vuốt chổi qua các món lặt vặt trong phòng, còn <b id="con">${racCon().length}</b> món.</p>`;
+}
+const cauNhom = () => !viec() ? CAU_QUET : manhNhom().flat().map(x => x[0]).join("");
 function vePhong() {
   const sc = $("#scene"), tong = R.luot.length, da = Object.keys(R.xong).length;
   R.luot.forEach(t => {
@@ -376,8 +404,8 @@ function vePhong() {
     g.classList.toggle("fixed", !!x); g.classList.toggle("sel", R.chon === t.id); g.classList.toggle("treo", !!x && /hang|stick/.test(R.p.zones[t.z].v));
   });
   $("#gloom").setAttribute("opacity", 0.06 * (1 - da / tong));
-  sc.querySelectorAll(".rac").forEach(g => g.classList.toggle("het", +g.dataset.dot <= da));
-  $("#tien").style.width = da / tong * 100 + "%";
+
+  $("#tien").style.width = da / (tong + (racCon().length ? 1 : 0)) * 100 + "%";
   sc.classList.toggle("aim", !!R.chon);
   veLenh();
 }
@@ -397,12 +425,15 @@ function giaiNghia() {
 }
 function veLenh() {
   const h = $("#panel");
+  if (!viec() && racCon().length) return veQuet(h);
   if (!viec()) {
+    const c = $("#choi"); if (c) c.remove();
+    $("#scene").classList.remove("quet");
     const id = R.p.id, k = id + "-" + R.cap, cu = P().room[k] || 0, nh = R.cap === "4";
     if (!R.ghi) {
       R.ghi = true;
       const p = P(), n = nay();
-      R.giay = Math.round(giayR() * 10) / 10;
+      if (!R.quet) R.giay = Math.round(giayR() * 10) / 10;
       R.s = nh ? Logic.saoGio(R.giay) : Logic.saoBai(R.sai);
       if (R.homNay) {
         // Điểm Phòng hôm nay lấy lượt ĐẦU TIÊN, chơi lại chỉ để luyện.
@@ -464,7 +495,10 @@ function ganKeo() {
   const pt = e => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(sc.getScreenCTM().inverse()); return [q.x, q.y]; };
   const trung = (x, y) => Iso.timVung(R.p.zones, x, y);
   const sang = k => sc.querySelectorAll(".zone").forEach(z => z.classList.toggle("over", z.dataset.z === k));
+  let q0 = null;   // vị trí chổi trước đó, để vuốt nhanh không bỏ sót
+  const diQuet = e => { const q = pt(e), n = Math.ceil(Math.hypot(q[0] - q0[0], q[1] - q0[1]) / 15) || 1; for (let i = 1; i <= n && $("#choi"); i++) quet(q0[0] + (q[0] - q0[0]) * i / n, q0[1] + (q[1] - q0[1]) * i / n); q0 = q; };
   sc.addEventListener("pointerdown", e => {
+    if (!viec()) { if ($("#choi")) { q0 = pt(e); sc.setPointerCapture(e.pointerId); diQuet(e); } return; }
     const el = e.target.closest(".item"), z = e.target.closest(".zone");
     // Đang chọn một món: chạm vào vùng (hoặc món đã cất nằm trong vùng) là đặt xuống.
     if (R.chon && (z || (el && R.xong[el.dataset.i]))) { const k = trung(...pt(e)); if (k) return dat(R.chon, k); }
@@ -473,6 +507,7 @@ function ganKeo() {
     if (d.can) sc.setPointerCapture(e.pointerId);
   });
   sc.addEventListener("pointermove", e => {
+    if (q0) return void ($("#choi") && diQuet(e));
     if (!d || !d.can) return;
     const q = pt(e);
     if (!d.m) {
@@ -482,6 +517,7 @@ function ganKeo() {
     d.el.setAttribute("transform", `translate(${q[0]},${q[1] - 8})`); sang(trung(...q));
   });
   const tha = e => {
+    q0 = null;
     if (!d) return;
     const x = d; d = null; sang(); x.el.classList.remove("held");
     if (e.type === "pointercancel") return vePhong();
@@ -592,6 +628,7 @@ document.addEventListener("click", e => {
     // Bấm "Học tiếp" khi địa chỉ không đổi thì hashchange không chạy, nên tự gọi.
     case "lai": if (location.hash === b.getAttribute("href")) { e.preventDefault(); dieuHuong(); } return;
     case "nghia": R.nghia = !R.nghia; return veLenh();
+    case "quet-het": racCon().forEach(boRac); Nhac.tieng("dung"); return vePhong();
     case "hien": R.hien = true; return veLenh();
     case "choi-lai": return choiPhong(R.p.id, R.cap, R.homNay && Logic.phongHomNay(Scenes.PHONG, R.homNay));
     case "khoe": {

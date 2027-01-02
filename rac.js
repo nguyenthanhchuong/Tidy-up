@@ -1,5 +1,5 @@
 // Đồ lặt vặt rải quanh phòng cho bừa bộn: chỉ để trang trí, không chạm được, không trùng món nào cần dọn.
-// Mỗi lần đặt đúng một món thì một phần biến mất, hết lượt là phòng sạch.
+// Cất xong 8 món thì người chơi quét đống này, sạch hết game mới báo xong phòng.
 (function (root) {
   "use strict";
   // Tâm ở 0,0, cỡ khoảng 50 như món đồ; lúc bày thì thu nhỏ. ngoai: chỉ rải ngoài sân, chung: rải ở đâu cũng được, còn lại chỉ rải trong nhà.
@@ -44,8 +44,7 @@
       if (x > 274 && y > 372 || !xa(x, y, mon, 31) || !xa(x, y, kq.map(q => [q.x, q.y]), 19)) continue;
       them(x, y, .46);
     }
-    // dot: món này biến mất sau khi đặt đúng món thứ mấy (1 tới 8).
-    return root.Logic.tron(kq, rnd).map((q, i) => Object.assign(q, { dot: i % luot.length + 1 })).sort((a, b) => a.y - b.y);
+    return kq.sort((a, b) => a.y - b.y);
   }
   root.Rac = { HINH, TEN, rai };
 })(self);

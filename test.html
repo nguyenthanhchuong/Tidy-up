@@ -68,8 +68,8 @@ test("mỗi lượt: 8 món khác nhau, 8 chỗ khác nhau, mỗi vùng tối đ
 } }));
 test("chơi lại thì khác: 50 lượt liền của một phòng không lượt nào giống nhau", () => { const r = Logic.hat(5), s = new Set(); for (let n = 0; n < 50; n++) s.add(JSON.stringify(Logic.taoLuot(Scenes.PHONG[0], r, [0, 1, 2, 3]))); bang(s.size, 50); });
 test("phòng hôm nay: cùng ngày thì giống hệt, 60 ngày đi qua ít nhất 15 phòng", () => { const f = n => Logic.phongHomNay(Scenes.PHONG, n); bang(f(20820).luot, f(20820).luot); const s = new Set(); for (let n = 20820; n < 20880; n++) s.add(f(n).p.id); if (s.size < 15) throw Error("chỉ " + s.size + " phòng"); });
-test("đồ lặt vặt: đủ nhiều, không che tâm món cần dọn, không nằm trong thùng, dọn xong 8 món là hết sạch", () => Scenes.PHONG.forEach((p, i) => { for (let n = 0; n < 40; n++) { const r = Logic.hat(i * 99 + n), l = Logic.taoLuot(p, r, [0]), d = Rac.rai(p, l, r);
-  if (d.length < 20) throw Error(p.id + " chỉ có " + d.length); d.forEach(q => { if (!Rac.HINH[q.t] || q.dot < 1 || q.dot > 8 || l.some(v => Math.hypot(v.s[0] - q.x, v.s[1] - q.y) < 26)) throw Error(p.id + " " + JSON.stringify(q)); if (p.id !== "garden" && Rac.HINH[q.t].ngoai) throw Error(p.id + " có " + q.t); }); } }));
+test("đồ lặt vặt: đủ nhiều, không che tâm món cần dọn, nằm gọn trong khung hình", () => Scenes.PHONG.forEach((p, i) => { for (let n = 0; n < 40; n++) { const r = Logic.hat(i * 99 + n), l = Logic.taoLuot(p, r, [0]), d = Rac.rai(p, l, r);
+  if (d.length < 20) throw Error(p.id + " chỉ có " + d.length); d.forEach(q => { if (!Rac.HINH[q.t] || q.x < 10 || q.x > 390 || q.y > 490 || l.some(v => Math.hypot(v.s[0] - q.x, v.s[1] - q.y) < 26)) throw Error(p.id + " " + JSON.stringify(q)); if (p.id !== "garden" && Rac.HINH[q.t].ngoai) throw Error(p.id + " có " + q.t); }); } }));
 test("sao tính giờ", () => bang([30, 45, 46, 75, 76].map(Logic.saoGio), [3, 3, 2, 2, 1]));
 test("nhạc: bài nào cũng đủ 16 ô, nốt nằm trong tầm nghe, lặp lại y hệt", () => Nhac.BAI.forEach((b, i) => { const s = Nhac.soan(i); bang(s, Nhac.soan(i)); if (s.not.length < 180 || s.not[0].t !== 0 || s.not.some(x => x.t >= 128 || (x.k !== "lac" && (x.n < 28 || x.n > 96)))) throw Error("bài " + i); }));
 
@@ -77,6 +77,7 @@ const td = Logic.docPhu(TU_PHU, words, Object.keys(Scenes.PHU).map(w => ({ w, ip
 const chuCua = c => Logic.tachCau(c).filter(x => x.n !== undefined);
 const lenhPhong = Scenes.PHONG.flatMap(p => p.items.flatMap(t => t.z.flatMap(z => [0, 1, 2, 3].map(k => noi(Logic.manhLenh(t, p.zones[z], k, p.zones[Object.keys(p.zones).find(x => !t.z.includes(x))]))).concat(Logic.manhDoi(t, p.zones[z], t, p.zones[z]).map(noi).join("")))));
 test("tra từ: chữ nào trong 1.200 câu ví dụ và mọi lệnh dọn phòng cũng có nghĩa", () => rong(all.map(o => o.ex).concat(lenhPhong).flatMap(c => chuCua(c).filter(x => { const r = Logic.traTu(c, x.n, td); return !r.tu || !r.tu.vi || !r.tu.ipa; }).map(x => x.t + " (" + c + ")")), "chưa có nghĩa"));
+test("câu quét rác: từ nào cũng có nghĩa", () => rong(chuCua("Now sweep up the trash.").filter(x => !Logic.timGoc(x.t, td)).map(x => x.t), "thiếu"));
 test("ĐỐI CHỨNG: chữ lạ thì không có nghĩa", () => { bang(Logic.timGoc("zzqx", td), null); bang(Logic.timGoc("constructor", td), null); });
 test("tra từ: từ gốc nào được trỏ tới cũng có thật", () => rong(Object.values(td.goc).filter(k => !words[k] && !td.phu[k]), "thiếu"));
 test("tra từ: dạng biến đổi về đúng từ gốc", () => bang(["running", "stopped", "using", "washes", "bigger", "went", "children", "client's", "replied", "news"].map(x => Logic.timGoc(x, td)), ["run", "stop", "use", "wash", "big", "go", "child", "client", "reply", "new"]));
